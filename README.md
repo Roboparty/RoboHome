@@ -1,7 +1,9 @@
 # RoboHome
 
 Official implementation for **[RoboHome: Whole-Home Simulation Scene and Data Generation for Embodied Long-Horizon Loco-Manipulation](https://arxiv.org/abs/2611.37700)**
-by Haifeng Zhang, Yuchen Wang, Yuchen Bian, Ningze Qi, Shengze Xu, Qizhao Geng, Haoyang Luo, Hanbing Zhang, Qimai Yan, Zhexiong Wang, Zengxiang Huang, Rui Song, Jianjie Chen, Guangxin Yang, Junhan Sun, and Qiaozhi Wang.
+by Haifeng Zhang<sup>†</sup>, Yuchen Wang<sup>‡</sup>, Yuchen Bian<sup>‡</sup>, Ningze Qi<sup>‡</sup>, Shengze Xu<sup>‡</sup>, Qizhao Geng<sup>‡</sup>, Haoyang Luo, Hanbing Zhang, Qimai Yan, Zhexiong Wang, Zengxiang Huang, Rui Song, Jianjie Chen, Guangxin Yang, Junhan Sun, and Qiaozhi Wang<sup>&ast;</sup>.
+
+<sup>†</sup> Project Leader · <sup>‡</sup> Core contributors · <sup>&ast;</sup> Corresponding author: [wangqiaozhi@roboparty.com](mailto:wangqiaozhi@roboparty.com)
 
 [![Open the project page](https://img.shields.io/badge/Project_Page-RoboHome-276749?logo=githubpages&logoColor=white)](https://roboparty.github.io/RoboHome/)
 [![Paper on arXiv](https://img.shields.io/badge/arXiv-2611.37700-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.37700)
@@ -20,7 +22,7 @@ In these homes, RoboHome generates robot trajectories without human demonstratio
 
 ## Code
 
-Code will be released in one week (December 7, 2026).
+Code will be released soon.
 
 ## Citation
 
