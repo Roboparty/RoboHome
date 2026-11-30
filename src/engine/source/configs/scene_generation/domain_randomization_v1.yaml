@@ -1,0 +1,43 @@
+schema_version: "1.0"
+operations:
+  translate_x: {primitive: translate, axis: x, mode: offset}
+  translate_y: {primitive: translate, axis: y, mode: offset}
+  rotate_z_deg: {primitive: rotate, axis: z, unit: degrees}
+  uniform_scale: {primitive: uniform_scale}
+  translate_spawn_x: {primitive: translate, axis: x, mode: offset}
+  translate_spawn_y: {primitive: translate, axis: y, mode: offset}
+  set_spawn_distance: {primitive: translate, axis: x, mode: absolute}
+  set_distance: {primitive: translate, axis: x, mode: absolute}
+  set_height: {primitive: translate, axis: z, mode: absolute}
+  set_riser_height: {primitive: scale_to_extent, axis: z, mode: absolute}
+  set_mass: {primitive: property_set, property: physics:mass, value_type: float}
+  set_friction: {primitive: property_set, property: physics:dynamicFriction, value_type: float}
+  set_restitution: {primitive: property_set, property: physics:restitution, value_type: float}
+  set_light_intensity: {primitive: property_set, property: inputs:intensity, value_type: float}
+  set_asset_reference: {primitive: reference_set, value_type: string}
+  select_variant:
+    primitive: variant_select
+    value_type: string
+    variant_set_field: variant_set
+    required_fields: [variant_set]
+  set_joint_position_deg:
+    primitive: descendant_property_set
+    property: state:angular:physics:position
+    value_type: float
+    unit: degrees
+    selector: {type_names: [PhysicsRevoluteJoint], name_pattern: ".*"}
+  scale_joint_damping:
+    primitive: descendant_property_scale
+    property: drive:angular:physics:damping
+    value_type: float
+    default_base: 1.0
+    selector: {type_names: [PhysicsRevoluteJoint, PhysicsPrismaticJoint], name_pattern: ".*"}
+  scale_rolling_resistance:
+    primitive: property_scale
+    property: physxMaterial:rollingFriction
+    value_type: float
+    default_base: 0.01
+  controller_condition:
+    primitive: metadata
+    property: robothousegen:controllerCondition
+    value_type: string

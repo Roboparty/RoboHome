@@ -1,0 +1,36 @@
+schema_version: "1.0"
+
+profiles:
+  imported:
+    required_channels: []
+    allow_scalar: [albedo, roughness, metallic]
+  uniform:
+    required_channels: [albedo, roughness, metallic]
+    allow_scalar: [albedo, roughness, metallic]
+  detailed:
+    required_channels: [albedo, roughness, metallic, normal, height, ao]
+    allow_scalar: [metallic]
+
+detailed_material_classes:
+  - brick
+  - carpet
+  - concrete
+  - fabric
+  - leather
+  - plaster
+  - stone
+  - tile
+  - wall
+  - wood
+
+color_spaces:
+  albedo: sRGB
+  roughness: raw
+  metallic: raw
+  normal: raw
+  height: raw
+  ao: raw
+
+uv_scale_m:
+  minimum: 0.01
+  maximum: 20.0

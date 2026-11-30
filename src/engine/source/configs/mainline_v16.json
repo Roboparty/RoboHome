@@ -1,0 +1,27 @@
+{
+  "schema": "robohavengen.mainline.config.v16_20261008",
+  "mainline_stages": [
+    "stage1_generate_scene",
+    "stage2_scene_package",
+    "stage4_usd_physics_isaac",
+    "stage5_isaac_rtx_render"
+  ],
+  "optional_stages": [
+    "stage3_blender_preview"
+  ],
+  "excluded_from_mainline": [
+    "stage6_multi_scene_regression",
+    "stage7_deep_simulation_diagnostic",
+    "wheel_arm_handoff_bundle"
+  ],
+  "stage4_defaults": {
+    "include_textured_delivery": true,
+    "include_isaac_probes": true
+  },
+  "stage5_defaults": {
+    "renderer": "PathTracing",
+    "width": 1280,
+    "height": 900,
+    "rt_subframes": 8
+  }
+}

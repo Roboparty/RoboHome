@@ -1,0 +1,56 @@
+schema_version: "1.0"
+mode: dag_agents
+partition: hybrid_subtree
+max_concurrent_agent_runs: 8
+local_repair_rounds: 1
+same_failure_signature_limit: 2
+planning_failure_fallback: fail
+api:
+  max_retries: 3
+  initial_backoff_s: 1.0
+  max_backoff_s: 20.0
+  jitter_s: 0.5
+agents:
+  planning: {model: gpt-6-astra, reasoning_effort: high, max_turns: 12}
+  dag_orchestrator: {model: gpt-6-astra, reasoning_effort: high, max_turns: 12}
+  generation: {model: gpt-6-astra, reasoning_effort: medium, max_turns: 16}
+  local_relation: {model: gpt-6-astra, reasoning_effort: medium, max_turns: 10}
+  local_critic: {model: gpt-6-astra, reasoning_effort: medium, max_turns: 8}
+  global_critic: {model: gpt-6-astra, reasoning_effort: high, max_turns: 12}
+local_optimizer:
+  broad_phase: cluster_aabb
+  narrow_phase: drake_signed_distance
+  support_max_gap_m: 0.005
+  support_max_penetration_m: 0.003
+  support_minimum_coverage: 0.8
+  center_of_mass_margin_m: 0.01
+  critic_min_score: 6.5
+  required_views: [top, task_side, oblique]
+  required_pbr_channels: [albedo, roughness, metallic, normal]
+  optional_pbr_channels: [height, ao]
+  deterministic_placement:
+    enabled: true
+    room_containment_tolerance_m: 0.003
+    floor_gap_m: 0.005
+    penetration_tolerance_m: 0.003
+    free_wall_clearance_m: 0.03
+    against_wall_gap_m: 0.01
+    candidate_grid_m: 0.05
+    narrow_phase_finalists: 32
+    maximum_task_support_height_m: 1.6
+    task_asset_policy: reselect
+    optional_asset_policy: drop
+    allow_solver_scaling: false
+  curobo:
+    mode: auto
+    fallback: analytic_drake
+    min_free_vram_mb: 16384
+    max_gpu_utilization_percent: 70
+    lease_timeout_s: 30
+resource_classes:
+  global_scene: {kind: cpu, slots: 1}
+  scene_branch: {kind: mixed, slots: 8}
+  manipulation_branch: {kind: mixed, slots: 8}
+  local_relation: {kind: cpu, slots: 8}
+  local_critic: {kind: mixed, slots: 8}
+  cpu_postprocess: {kind: cpu, slots: 8}

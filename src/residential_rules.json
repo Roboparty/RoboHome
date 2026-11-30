@@ -1,0 +1,446 @@
+{
+  "schema": "rhg.residential-profile.v1",
+  "name": "balanced_visual_v1",
+  "severity": "soft",
+  "window_scenery": {
+    "enabled": true,
+    "manifest": "window_scenery.json"
+  },
+  "room_rules": {
+    "bedroom": [
+      [
+        "sleeping",
+        "bed",
+        1,
+        "bed",
+        "bed"
+      ],
+      [
+        "clothing_storage",
+        "wardrobe",
+        1,
+        "wardrobe",
+        "wardrobe"
+      ],
+      [
+        "bedside_surface",
+        "nightstand",
+        1,
+        "side_table",
+        "fallback_asset_pool_side_table"
+      ],
+      [
+        "bedside_lighting",
+        "lamp",
+        1,
+        "lamp",
+        "bedside_lamp"
+      ],
+      [
+        "work_surface",
+        "desk",
+        1,
+        "desk",
+        "desk"
+      ],
+      [
+        "desk_seating",
+        "dining_chair",
+        1,
+        "dining_chair",
+        "dining_chair"
+      ]
+    ],
+    "living_room": [
+      [
+        "main_seating",
+        "sofa",
+        1,
+        "sofa",
+        "sofa"
+      ],
+      [
+        "task_surface",
+        "coffee_table",
+        1,
+        "coffee_table",
+        "coffee_table"
+      ],
+      [
+        "media_storage",
+        "media_console",
+        1,
+        "cabinet",
+        "media_console"
+      ],
+      [
+        "media_display",
+        "television",
+        1,
+        "television",
+        "television"
+      ],
+      [
+        "ambient_lighting",
+        "lamp",
+        1,
+        "lamp",
+        "fallback_asset_pool_lamp"
+      ],
+      [
+        "additional_seating",
+        "armchair",
+        1,
+        "armchair",
+        "armchair"
+      ],
+      [
+        "occasional_surface",
+        "side_table",
+        1,
+        "side_table",
+        "fallback_asset_pool_side_table"
+      ],
+      [
+        "reading_storage",
+        "bookcase",
+        1,
+        "cabinet",
+        "bookcase"
+      ],
+      [
+        "greenery",
+        "plant",
+        1,
+        "plant",
+        "plant"
+      ],
+      [
+        "floor_softening",
+        "rug",
+        1,
+        "rug",
+        "rug"
+      ]
+    ],
+    "kitchen": [
+      [
+        "worktop",
+        "kitchen_counter",
+        1,
+        "cabinet",
+        "kitchen_counter"
+      ],
+      [
+        "overhead_storage",
+        "upper_cabinet",
+        1,
+        "cabinet",
+        "upper_cabinet"
+      ],
+      [
+        "washing",
+        "sink",
+        1,
+        "sink",
+        "kitchen_sink"
+      ],
+      [
+        "cold_storage",
+        "refrigerator",
+        1,
+        "refrigerator",
+        "refrigerator"
+      ],
+      [
+        "cooking",
+        "stove",
+        1,
+        "oven",
+        "cooktop"
+      ],
+      [
+        "extraction",
+        "range_hood",
+        1,
+        "range_hood",
+        "range_hood"
+      ]
+    ],
+    "dining_room": [
+      [
+        "dining_surface",
+        "dining_table",
+        1,
+        "dining_table",
+        "dining_table"
+      ],
+      [
+        "dining_seating",
+        "dining_chair",
+        4,
+        "dining_chair",
+        "dining_chair"
+      ]
+    ],
+    "bathroom": [
+      [
+        "sanitation",
+        "toilet",
+        1,
+        "toilet",
+        "toilet"
+      ],
+      [
+        "handwashing",
+        "sink",
+        1,
+        "sink",
+        "bath_sink"
+      ],
+      [
+        "bathing",
+        "shower",
+        1,
+        "shower",
+        "shower_stall"
+      ],
+      [
+        "wash_storage",
+        "vanity",
+        1,
+        "cabinet",
+        "vanity"
+      ],
+      [
+        "grooming_mirror",
+        "mirror",
+        1,
+        "mirror",
+        "mirror"
+      ],
+      [
+        "utility_storage",
+        "cabinet",
+        1,
+        "cabinet",
+        "cabinet"
+      ]
+    ],
+    "balcony": [
+      [
+        "outdoor_surface",
+        "dining_table",
+        1,
+        "dining_table",
+        "dining_table"
+      ],
+      [
+        "outdoor_seating",
+        "dining_chair",
+        2,
+        "dining_chair",
+        "dining_chair"
+      ],
+      [
+        "outdoor_greenery",
+        "plant",
+        1,
+        "plant",
+        "plant"
+      ]
+    ],
+    "study": [
+      [
+        "work_surface",
+        "desk",
+        1,
+        "desk",
+        "desk"
+      ],
+      [
+        "desk_seating",
+        "dining_chair",
+        1,
+        "dining_chair",
+        "dining_chair"
+      ],
+      [
+        "reading_storage",
+        "bookcase",
+        1,
+        "cabinet",
+        "bookcase"
+      ]
+    ]
+  },
+  "screens": {
+    "work_surface": [
+      12.0,
+      3.0
+    ],
+    "desk_seating": [
+      12.0,
+      3.0
+    ],
+    "additional_seating": [
+      18.0,
+      3.5
+    ],
+    "occasional_surface": [
+      18.0,
+      3.5
+    ],
+    "reading_storage": [
+      18.0,
+      3.5
+    ],
+    "greenery": [
+      18.0,
+      3.5
+    ],
+    "floor_softening": [
+      18.0,
+      3.5
+    ],
+    "outdoor_surface": [
+      6,
+      2
+    ],
+    "outdoor_seating": [
+      6,
+      2
+    ],
+    "outdoor_greenery": [
+      5.0,
+      1.8
+    ]
+  },
+  "operational_defaults": {
+    "retrieval_rounds": 3,
+    "preparation_budget": 32,
+    "max_seconds_total": 240,
+    "max_seconds_per_room": 120,
+    "max_attempts": 5,
+    "max_elapsed_s": 900
+  },
+  "scoring": {
+    "sofa_coffee_gap": [
+      0.25,
+      0.6
+    ],
+    "bed_nightstand_gap": [
+      0,
+      0.2
+    ],
+    "sofa_tv_angle": 25,
+    "occupancy": {
+      "bedroom": [
+        0.15,
+        0.45
+      ],
+      "living_room": [
+        0.12,
+        0.4
+      ],
+      "dining_room": [
+        0.15,
+        0.5
+      ],
+      "kitchen": [
+        0.15,
+        0.6
+      ],
+      "bathroom": [
+        0.15,
+        0.65
+      ],
+      "study": [
+        0.1,
+        0.45
+      ],
+      "balcony": [
+        0.05,
+        0.35
+      ]
+    },
+    "sofa_coffee_penalty_endpoints": [
+      0,
+      1.2
+    ],
+    "bed_nightstand_penalty_high": 0.6,
+    "sofa_tv_penalty_angle": 90,
+    "occupancy_upper_margin": 0.25
+  },
+  "group_layout": {
+    "enabled": true,
+    "weight": 4.0,
+    "chair_rear_m": 0.45,
+    "armchair_front_m": 0.55,
+    "armchair_front_weight": 2.0,
+    "toilet_side_m": 0.2,
+    "bedside_route_width_m": 0.45,
+    "kitchen_prep_m": 0.8,
+    "max_complete_solutions": 8,
+    "max_scored_poses_per_domain": 256,
+    "max_extra_nodes": 1500,
+    "max_extra_seconds": 3.0,
+    "adaptive_relations": true,
+    "bathroom": {
+      "enabled": true,
+      "sink_front_target_m": 0.6,
+      "toilet_front_target_m": 0.6,
+      "shower_front_target_m": 0.6,
+      "toilet_center_wall_target_m": 0.4,
+      "toilet_center_fixture_target_m": 0.35,
+      "sink_center_wall_target_m": 0.35,
+      "sink_side_fixture_target_m": 0.1,
+      "shower_zone_width_target_m": 0.9,
+      "shower_zone_depth_target_m": 0.9,
+      "dry_route_width_target_m": 0.6,
+      "wall_gap_target_m": 0.05,
+      "corner_gap_target_m": 0.1,
+      "clearance_weight": 2.0,
+      "entry_weight": 1.0,
+      "wet_zone_weight": 2.0,
+      "privacy_weight": 0.5,
+      "max_seed_points_per_yaw": 16,
+      "max_route_tracks_per_axis": 16,
+      "entry_facing_weight": 2.5,
+      "toilet_shower_pair_weight": 1.5,
+      "pair_back_alignment_target_m": 0.1,
+      "pair_max_side_gap_m": 0.8
+    },
+    "kitchen": {
+      "enabled": true
+    }
+  },
+  "use_quality": {
+    "chair_rear_target_m": 0.45,
+    "toilet_side_target_m": 0.2,
+    "kitchen_prep_target_m": 0.8,
+    "probe_depth_m": 3.0,
+    "desk_min_depth_m": 0.5,
+    "desk_target_depth_m": 0.6,
+    "desk_min_height_m": 0.68,
+    "desk_max_height_m": 0.78
+  },
+  "adaptations": {
+    "study_storage": {
+      "area": 8,
+      "short": 2
+    },
+    "roomy_bedroom": {
+      "area": 16,
+      "short": 3.4,
+      "base_count": 1,
+      "roomy_count": 2
+    },
+    "dining": {
+      "area": 9,
+      "short": 2.6,
+      "compact": 2,
+      "regular": 4
+    }
+  }
+}

@@ -1,0 +1,658 @@
+{
+  "records": [
+    {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 2.1600000858306885,
+        "bounds": [
+          [
+            6.210000038146973,
+            6.409999847412109
+          ],
+          [
+            0.0,
+            1.2000000476837158
+          ],
+          [
+            2.4000000953674316,
+            3.0
+          ]
+        ],
+        "volume": 0.1440000135898594
+      },
+      "before": {
+        "area": 2.1600000858306885,
+        "bounds": [
+          [
+            6.210000038146973,
+            6.409999847412109
+          ],
+          [
+            0.0,
+            1.2000000476837158
+          ],
+          [
+            2.4000000953674316,
+            3.0
+          ]
+        ],
+        "volume": 0.1440000135898594
+      },
+      "comparison_tolerances": {
+        "area_m2": 2.1600000858306888e-05,
+        "bounds_m": 1e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 1e-05
+      },
+      "deltas": {
+        "area": 0.0,
+        "bounds": 0.0,
+        "volume": 0.0
+      },
+      "face_distance_details": {
+        "area_m2": 0.7200000286102295,
+        "distance_m": 0.0,
+        "face_index": 0,
+        "longest_edge_m": 1.2000000476837158,
+        "match_method": "vertex_projection_and_plane",
+        "normal_dot": 1.0,
+        "normal_error": 0.0,
+        "original_face_index": 0,
+        "point_type": "vertex_plane",
+        "projected_vertex_count": 4,
+        "projected_vertex_total": 4,
+        "skipped": false
+      },
+      "face_match_summary": {
+        "matched_face_count": 10,
+        "skipped_degenerate_face_count": 0,
+        "unmatched_face_count": 0
+      },
+      "failures": [],
+      "max_abs_coordinate": 6.409999847412109,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 0.0001,
+        "vertex_displacement": 1e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 0.0,
+        "normal_error": 0.0,
+        "surface_distance": 0.0,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__door_lintel__door__living__guest",
+      "passed": true,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1e-05
+    },
+    {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 0.12646394595503807,
+        "bounds": [
+          [
+            6.191999912261963,
+            6.427999973297119
+          ],
+          [
+            0.01500004529953003,
+            1.184999942779541
+          ],
+          [
+            2.364000082015991,
+            2.3999998569488525
+          ]
+        ],
+        "volume": 0.0014443195819711803
+      },
+      "before": {
+        "area": 0.12646394595503807,
+        "bounds": [
+          [
+            6.191999912261963,
+            6.427999973297119
+          ],
+          [
+            0.01500004529953003,
+            1.184999942779541
+          ],
+          [
+            2.364000082015991,
+            2.3999998569488525
+          ]
+        ],
+        "volume": 0.0014443195819711806
+      },
+      "comparison_tolerances": {
+        "area_m2": 1e-05,
+        "bounds_m": 1e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 1e-05
+      },
+      "deltas": {
+        "area": 0.0,
+        "bounds": 0.0,
+        "volume": 2.168404344971009e-19
+      },
+      "face_distance_details": {
+        "area_m2": 0.0030599990859627724,
+        "distance_m": 0.0,
+        "face_index": 0,
+        "longest_edge_m": 0.0849999189376831,
+        "match_method": "vertex_projection_and_plane",
+        "normal_dot": 1.0,
+        "normal_error": 0.0,
+        "original_face_index": 0,
+        "point_type": "vertex_plane",
+        "projected_vertex_count": 4,
+        "projected_vertex_total": 4,
+        "skipped": false
+      },
+      "face_match_summary": {
+        "matched_face_count": 20,
+        "skipped_degenerate_face_count": 0,
+        "unmatched_face_count": 0
+      },
+      "failures": [],
+      "max_abs_coordinate": 6.427999973297119,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 0.0001,
+        "vertex_displacement": 1e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 0.0,
+        "normal_error": 0.0,
+        "surface_distance": 0.0,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__door_lintel__door__living__guest__structural_soffit_shadow",
+      "passed": true,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1e-05
+    },
+    {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 2.1600000858306885,
+        "bounds": [
+          [
+            6.210000038146973,
+            6.409999847412109
+          ],
+          [
+            4.400000095367432,
+            5.599999904632568
+          ],
+          [
+            2.4000000953674316,
+            3.0
+          ]
+        ],
+        "volume": 0.1440000135898594
+      },
+      "before": {
+        "area": 2.1600000858306885,
+        "bounds": [
+          [
+            6.210000038146973,
+            6.409999847412109
+          ],
+          [
+            4.400000095367432,
+            5.599999904632568
+          ],
+          [
+            2.4000000953674316,
+            3.0
+          ]
+        ],
+        "volume": 0.1440000135898594
+      },
+      "comparison_tolerances": {
+        "area_m2": 2.1600000858306888e-05,
+        "bounds_m": 1e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 1e-05
+      },
+      "deltas": {
+        "area": 0.0,
+        "bounds": 0.0,
+        "volume": 0.0
+      },
+      "face_distance_details": {
+        "area_m2": 0.7200000286102295,
+        "distance_m": 0.0,
+        "face_index": 0,
+        "longest_edge_m": 1.1999998092651367,
+        "match_method": "vertex_projection_and_plane",
+        "normal_dot": 1.0,
+        "normal_error": 0.0,
+        "original_face_index": 0,
+        "point_type": "vertex_plane",
+        "projected_vertex_count": 4,
+        "projected_vertex_total": 4,
+        "skipped": false
+      },
+      "face_match_summary": {
+        "matched_face_count": 10,
+        "skipped_degenerate_face_count": 0,
+        "unmatched_face_count": 0
+      },
+      "failures": [],
+      "max_abs_coordinate": 6.409999847412109,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 0.0001,
+        "vertex_displacement": 1e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 0.0,
+        "normal_error": 0.0,
+        "surface_distance": 0.0,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__door_lintel__door__master__living",
+      "passed": true,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1e-05
+    },
+    {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 0.12646394595503807,
+        "bounds": [
+          [
+            6.191999912261963,
+            6.427999973297119
+          ],
+          [
+            4.414999961853027,
+            5.585000038146973
+          ],
+          [
+            2.364000082015991,
+            2.3999998569488525
+          ]
+        ],
+        "volume": 0.0014443195819711803
+      },
+      "before": {
+        "area": 0.12646394595503807,
+        "bounds": [
+          [
+            6.191999912261963,
+            6.427999973297119
+          ],
+          [
+            4.414999961853027,
+            5.585000038146973
+          ],
+          [
+            2.364000082015991,
+            2.3999998569488525
+          ]
+        ],
+        "volume": 0.0014443195819711806
+      },
+      "comparison_tolerances": {
+        "area_m2": 1e-05,
+        "bounds_m": 1e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 1e-05
+      },
+      "deltas": {
+        "area": 0.0,
+        "bounds": 0.0,
+        "volume": 2.168404344971009e-19
+      },
+      "face_distance_details": {
+        "area_m2": 0.0030599990859627724,
+        "distance_m": 0.0,
+        "face_index": 0,
+        "longest_edge_m": 0.08500003814697266,
+        "match_method": "vertex_projection_and_plane",
+        "normal_dot": 1.0,
+        "normal_error": 0.0,
+        "original_face_index": 0,
+        "point_type": "vertex_plane",
+        "projected_vertex_count": 4,
+        "projected_vertex_total": 4,
+        "skipped": false
+      },
+      "face_match_summary": {
+        "matched_face_count": 20,
+        "skipped_degenerate_face_count": 0,
+        "unmatched_face_count": 0
+      },
+      "failures": [],
+      "max_abs_coordinate": 6.427999973297119,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 0.0001,
+        "vertex_displacement": 1e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 0.0,
+        "normal_error": 0.0,
+        "surface_distance": 0.0,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__door_lintel__door__master__living__structural_soffit_shadow",
+      "passed": true,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1e-05
+    },
+    {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 12.336000606417656,
+        "bounds": [
+          [
+            5.910000324249268,
+            7.650000095367432
+          ],
+          [
+            -0.10000000149011612,
+            0.10000000149011612
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 1.0440000212788583
+      },
+      "before": {
+        "area": 12.336000621318817,
+        "bounds": [
+          [
+            5.910000324249268,
+            7.650000095367432
+          ],
+          [
+            -0.10000000149011612,
+            0.10000000149011612
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 1.0440000212788583
+      },
+      "comparison_tolerances": {
+        "area_m2": 0.00012336000621318818,
+        "bounds_m": 1e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 1.0440000212788583e-05
+      },
+      "deltas": {
+        "area": 1.4901161193847656e-08,
+        "bounds": 0.0,
+        "volume": 0.0
+      },
+      "face_distance_details": {
+        "area_m2": 0.30000001192092896,
+        "distance_m": 0.0,
+        "face_index": 0,
+        "longest_edge_m": 3.0,
+        "match_method": "vertex_projection_and_plane",
+        "normal_dot": 1.0,
+        "normal_error": 0.0,
+        "original_face_index": 0,
+        "point_type": "vertex_plane",
+        "projected_vertex_count": 4,
+        "projected_vertex_total": 4,
+        "skipped": false
+      },
+      "face_match_summary": {
+        "matched_face_count": 16,
+        "skipped_degenerate_face_count": 0,
+        "unmatched_face_count": 0
+      },
+      "failures": [],
+      "max_abs_coordinate": 7.650000095367432,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 0.0001,
+        "vertex_displacement": 1e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 0.0,
+        "normal_error": 0.0,
+        "surface_distance": 3.725290298461914e-09,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__exterior__H_0.00_5.91_7.65_3",
+      "passed": true,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1e-05
+    },
+    {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 10.415999926626682,
+        "bounds": [
+          [
+            9.449999809265137,
+            10.890000343322754
+          ],
+          [
+            -0.10000000149011612,
+            0.10000000149011612
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 0.8640000472068792
+      },
+      "before": {
+        "area": 10.416000425815582,
+        "bounds": [
+          [
+            9.449999809265137,
+            10.890000343322754
+          ],
+          [
+            -0.10000000149011612,
+            0.10000000149011612
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 0.8640000472068792
+      },
+      "comparison_tolerances": {
+        "area_m2": 0.00010817551442449726,
+        "bounds_m": 1.0385513633082155e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 1.0385513633082155e-05
+      },
+      "deltas": {
+        "area": 4.991888999938965e-07,
+        "bounds": 0.0,
+        "volume": 0.0
+      },
+      "face_distance_details": {
+        "area_m2": 0.30000001192092896,
+        "distance_m": 0.0,
+        "face_index": 0,
+        "longest_edge_m": 3.0,
+        "match_method": "vertex_projection_and_plane",
+        "normal_dot": 1.0,
+        "normal_error": 0.0,
+        "original_face_index": 0,
+        "point_type": "vertex_plane",
+        "projected_vertex_count": 4,
+        "projected_vertex_total": 4,
+        "skipped": false
+      },
+      "face_match_summary": {
+        "matched_face_count": 16,
+        "skipped_degenerate_face_count": 0,
+        "unmatched_face_count": 0
+      },
+      "failures": [],
+      "max_abs_coordinate": 10.890000343322754,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 0.0001,
+        "vertex_displacement": 1.0385513633082155e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 0.0,
+        "normal_error": 0.0,
+        "surface_distance": 2.7939677238464355e-09,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__exterior__H_0.00_9.45_10.79_4",
+      "passed": true,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1.0385513633082155e-05
+    },
+    {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 59.24799871444702,
+        "bounds": [
+          [
+            10.6899995803833,
+            10.890000343322754
+          ],
+          [
+            -0.09999990463256836,
+            8.969999313354492
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 5.441999897986648
+      },
+      "before": {
+        "area": 59.24799823760986,
+        "bounds": [
+          [
+            10.6899995803833,
+            10.890000343322754
+          ],
+          [
+            -0.09999990463256836,
+            8.969999313354492
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 5.441999897986648
+      },
+      "comparison_tolerances": {
+        "area_m2": 0.0006153208934295247,
+        "bounds_m": 1.0385513633082155e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 5.6517964131772026e-05
+      },
+      "deltas": {
+        "area": 4.76837158203125e-07,
+        "bounds": 0.0,
+        "volume": 0.0
+      },
+      "face_distance_details": {
+        "area_m2": 13.710000038146973,
+        "distance_m": 0.0,
+        "face_index": 0,
+        "longest_edge_m": 4.569999694824219,
+        "match_method": "vertex_projection_and_plane",
+        "normal_dot": 1.0,
+        "normal_error": 0.0,
+        "original_face_index": 0,
+        "point_type": "vertex_plane",
+        "projected_vertex_count": 4,
+        "projected_vertex_total": 4,
+        "skipped": false
+      },
+      "face_match_summary": {
+        "matched_face_count": 22,
+        "skipped_degenerate_face_count": 0,
+        "unmatched_face_count": 0
+      },
+      "failures": [
+        "surface_distance"
+      ],
+      "max_abs_coordinate": 10.890000343322754,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 0.0001,
+        "vertex_displacement": 1.0385513633082155e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 0.0,
+        "normal_error": 0.0,
+        "surface_distance": 0.00017599425336811692,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__exterior__V_10.79_0.00_8.87_0",
+      "passed": false,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1.0385513633082155e-05
+    }
+  ],
+  "schema": "rhg.structural-precision-diagnostics.v1"
+}

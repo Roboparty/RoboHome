@@ -1,0 +1,140 @@
+{
+  "schema": "robohavengen.visual_pipeline_config.v17",
+  "style": "archviz_warm_daylight",
+  "materials": {
+    "wall": {
+      "semantic_role": "wall",
+      "material_id": "beige_wall_002",
+      "label": "warm beige wallcovering",
+      "texture_scale_m": [2.4, 2.4],
+      "roughness_default": 0.82,
+      "required_channels": ["baseColor"],
+      "channels": {
+        "baseColor": ["diff", "sRGB"],
+        "roughness": ["rough", "raw"],
+        "normal": ["nor", "raw"],
+        "displacement": ["disp", "raw"]
+      }
+    },
+    "floor": {
+      "semantic_role": "floor",
+      "material_id": "WoodFlooring040",
+      "label": "warm wood floor planks",
+      "texture_scale_m": [3.2, 3.2],
+      "roughness_default": 0.48,
+      "required_channels": ["baseColor"],
+      "channels": {
+        "baseColor": ["color|col|diff|albedo", "sRGB"],
+        "roughness": ["rough", "raw"],
+        "normal": ["normal|nrm|nor", "raw"],
+        "displacement": ["disp|displace|height", "raw"]
+      }
+    },
+    "ceiling": {
+      "semantic_role": "ceiling",
+      "material_id": "beige_wall_001",
+      "label": "matte warm ceiling plaster",
+      "texture_scale_m": [2.8, 2.8],
+      "roughness_default": 0.9,
+      "required_channels": ["baseColor"],
+      "channels": {
+        "baseColor": ["diff", "sRGB"],
+        "roughness": ["rough", "raw"],
+        "normal": ["nor", "raw"],
+        "displacement": ["disp", "raw"]
+      }
+    },
+    "door_wood": {
+      "semantic_role": "door_wood",
+      "material_id": "WoodFine001",
+      "label": "warm door wood",
+      "texture_scale_m": [1.6, 1.6],
+      "roughness_default": 0.42,
+      "required_channels": ["baseColor"],
+      "channels": {
+        "baseColor": ["color|col|diff|albedo", "sRGB"],
+        "roughness": ["rough", "raw"],
+        "normal": ["normal|nrm|nor", "raw"],
+        "displacement": ["disp|displace|height", "raw"]
+      }
+    },
+    "glass": {
+      "semantic_role": "glass",
+      "material_id": "parametric_glass",
+      "label": "slightly blue architectural glass",
+      "roughness_default": 0.05,
+      "opacity": 0.36,
+      "required_channels": [],
+      "channels": {}
+    }
+  },
+  "structure_role_patterns": {
+    "floor": ["floor", "threshold"],
+    "ceiling": ["ceiling", "top_plate", "topplate"],
+    "glass": ["window_glass", "glazing"],
+    "door_wood": ["door_leaf", "door_panel"],
+    "wall": ["wall"],
+    "wall_lintel": ["lintel", "door_header"]
+  },
+  "asset_materials": {
+    "strict_source_texture_coverage": true,
+    "allow_solid_fallback": false,
+    "allow_unmapped_mesh_fallback": false,
+    "fallback_policy": "debug_only_reported_and_strict_gate_blocked"
+  },
+  "environment": {
+    "hdri": {
+      "rotation_deg": 35.0,
+      "intensity": 420.0,
+      "exposure": 0.0
+    },
+    "sun": {
+      "enabled": true,
+      "intensity": 1800.0,
+      "angle_deg": 1.6,
+      "rotation_xyz_deg": [52.0, 0.0, -38.0],
+      "derive_from_windows": true
+    },
+    "window_area_lights": {
+      "enabled": true,
+      "intensity_per_m2": 850.0,
+      "height_m": 2.8,
+      "offset_m": 0.65
+    },
+    "room_fill_lights": {
+      "enabled": true,
+      "z_fraction": 0.89,
+      "intensity_per_m2": 42.0,
+      "radius_m": 0.55
+    },
+    "backplate": {
+      "source_env": "RHG_BACKPLATE_PATH",
+      "visible_to_camera": true,
+      "casts_shadows": false,
+      "collision_enabled": false,
+      "fallback": "generated_gradient_reported"
+    }
+  },
+  "camera": {
+    "height_m": 1.55,
+    "min_clearance_m": 0.3,
+    "corner_fraction": 0.1,
+    "target_height_m": 1.2,
+    "small_room_width_m": 3.2,
+    "small_room_focal_length_mm": 16.0,
+    "default_focal_length_mm": 20.0,
+    "max_cameras_per_scene": 8,
+    "min_cameras_per_scene": 3,
+    "candidate_count_per_room": 4,
+    "projection": "perspective",
+    "clipping_range_m": [0.05, 100000.0]
+  },
+  "render": {
+    "renderer": "PathTracing",
+    "exposure": 0.4,
+    "tone_mapping": "AgX",
+    "white_balance_kelvin": 6500,
+    "path_tracing_spp": 128,
+    "path_tracing_total_spp": 256
+  }
+}

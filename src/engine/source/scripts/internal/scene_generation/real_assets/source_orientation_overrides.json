@@ -1,0 +1,62 @@
+{
+  "schema": "rhg.fixed_layout.source_orientation_overrides.v1",
+  "records": [
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/ArtVIP/Articulated_objects/major_appliances/toilet/closestool_1/model_closestool_1.usda",
+      "asset_sha256": "00f4c968df3389a5c06a694da6553b32d0fdf8bf55b6dd0253fccf087425dc9d",
+      "physical_front_axis": "-Y",
+      "evidence": "Source +X/+Y oblique preview SHA256 8e36922628a07684703c546efb755087b131a5e237c385f959b077a676c65ad1 shows cistern/buttons on +Y and seat/bowl extending toward -Y. Named source E_cisternlid_5 origin Y=0.2849978 and E_button_1/2 Y=0.2833672/0.2814345 corroborate the rear; seat hinge Y=0.1552378. Delivered fullhome_asset_v16_000 diagnostic_oblique used +Y yaw=-90 and the bowl faced -X toward its W wall. Correcting only this source's physical front to -Y preserves contract access +X with runtime yaw=+90. Bounds alone are not semantic-front evidence."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/polyhaven/dining_chair_02/dining_chair_02_2k.usdc",
+      "asset_sha256": "105b349a7baeecfc476728561a538199cbb31f60eec66da9157068b2f53ba01d",
+      "physical_front_axis": "-Y",
+      "evidence": "Primary verified cardinal -Y shows the seat and buttoned upholstery; +Y shows the rear. Negative-Y preview SHA256 24490d36ba73eb1f17b01929916faf833862168008065c5137ba5b1ce1bed8d4."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/InteriorAgent/kujiale_0036/Meshes/television_0002.usd",
+      "asset_sha256": "767fe242cfaf232a835b8509b98a48ae3c01332f3ac07c1a0c30257b81a8a7f4",
+      "physical_front_axis": "-Y",
+      "evidence": "Primary verified cardinal -Y shows the original television screen image and +Y shows rear casing. Negative-Y preview SHA256 5ac26c5cb7424af5f986a3a05fa40d15be6ef2ba015b7cfa41078c4a2658ed58."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/ArtVIP/Articulated_objects/Ikea_furniture/SMAGORA_wardrobe_white_80x50x187cm/model_SMAGORA_wardrobe_white_80x50x187cm.usd",
+      "asset_sha256": "215b79f1b291ec8173cea9ee03bd55af8bb0cd98dadf2432842ace17a73bec38",
+      "physical_front_axis": "-Y",
+      "evidence": "Primary verified cardinal -Y shows two doors and central knobs; +Y shows rear board. Negative-Y preview SHA256 20e39ed42c51c9f5533ac211591c7e8baea9b5c4c4057ccfea50e2f6f644b85d."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/Lightwheel-simready-c5f0feec/Lightwheel_OpenSource/Locomotion/KitchenRoom/Kitchen_TopCabinet/Kitchen_TopCabinet.usd",
+      "asset_sha256": "d521bf4addf725d1dfdb6a2219f05c4d6ddddf2ca562782adb2b7453d92b985f",
+      "physical_front_axis": "-Y",
+      "evidence": "Primary verified cardinal -Y shows handles, doors and four open compartments; +Y shows a blank rear panel. Negative-Y preview SHA256 721fc7100aa768e835436f1d7bea5eb9b641dde16097ae0f5589dabbc1efc5b3."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/Lightwheel-simready-c5f0feec/Lightwheel_OpenSource/Locomotion/Apartment/Props/SM_sofa_01_0.usd",
+      "asset_sha256": "657f80196e3a01fa57f2413dbb96104b9c01c8f602c4bca365ee301317d709d4",
+      "physical_front_axis": "-Y",
+      "evidence": "Primary visually verified that the +X/+Y source preview shows the sofa back and rear legs, with seating toward -Y; preview SHA256 d3272d56e0625ee3027945ab8809fc77c94a6392b59a7e7fedc3b3dd9e4797fa. Source upholstery and metal-leg materials were visible after authored MDL conversion."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/ArtVIP/Interactive_scene/childrenroom/bed/model_bed.usd",
+      "asset_sha256": "0882e8a77df05beb9323a0fffe4cb99b2a9b1d343fab45be266f226505812308",
+      "physical_front_axis": "-Y",
+      "headboard_axis": "+Y",
+      "evidence": "Primary visually verified the headboard at +Y in the canonical +X/+Y oblique image; preview SHA256 92f67044e4c6e0ca9c67dadfa7311e553af3368ada894d664c32ca15f7c28307. The physical front points toward the feet."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/polyhaven/GothicBed_01/GothicBed_01_2k.usdc",
+      "asset_sha256": "b5725d51e6cbcdc57a247c389b0df60eed4c933ca5ec8cf19557c3a7ecdafade",
+      "physical_front_axis": "+Y",
+      "headboard_axis": "-Y",
+      "evidence": "Primary visually verified the taller headboard at -Y and footboard at +Y in the canonical +X/+Y oblique image; preview SHA256 0ba4f0846439477b8202903f148ac81b24d2b7dfad720c2e9e26e81f16a7a5fe."
+    },
+    {
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/hssd-hab/objects/1/112dc87e26450400941c6eaff60866bc19badc64.glb",
+      "asset_sha256": "727097c7f2a7b5ff1b2bff47a7dbefeb84bf9a64b44f38496e6740f5470166b4",
+      "canonical_transform": [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1],
+      "physical_front_axis": "-Y",
+      "evidence": "Raw glTF Y-up vanity lay on its back under identity. The X+90 correction was re-probed: actual dimensions 0.550 x 0.439976 x 0.870 m. Primary verified the upright basin and cabinet, with the rear at +Y, in corrected preview SHA256 ab05971216dd30125b4ff29e65dadf40ada1e6a011a512b443a7777fa099de00. Physical front is -Y."
+    }
+  ]
+}

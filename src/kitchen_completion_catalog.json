@@ -1,0 +1,337 @@
+{
+  "schema": "rhg.kitchen-completion-catalog.v1",
+  "assets": [
+    {
+      "asset_id": "hssd:objects/f/f401c614970ada44d00ce79eb53eb5f5522df350",
+      "asset_sha256": "043f860ca3de6d6905b4734f86829b123881431ca96b924d67d939df6660002f",
+      "canonical_front_axis": "-Y",
+      "canonical_path": "${RHG_ASSET_AUDIT_ROOT}/repairs/hssd_restored/objects/f/f401c614970ada44d00ce79eb53eb5f5522df350.glb",
+      "canonical_transform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "category": "kitchen_counter",
+      "dimensions_m": [
+        0.449636846780777,
+        0.6119459569454193,
+        0.9000003897323552
+      ],
+      "role": "cabinet",
+      "runtime_path": "${RHG_ASSET_AUDIT_ROOT}/repairs/hssd_restored/objects/f/f401c614970ada44d00ce79eb53eb5f5522df350.glb",
+      "runtime_sha256": "043f860ca3de6d6905b4734f86829b123881431ca96b924d67d939df6660002f",
+      "uniform_scale": 1.0,
+      "canonical_bounds_m": {
+        "min": [
+          -0.2248184233903885,
+          -0.3059726059436798,
+          -4.135742130983999e-07
+        ],
+        "max": [
+          0.2248184233903885,
+          0.3059733510017395,
+          0.8999999761581421
+        ]
+      },
+      "review_scope": "geometry_review_not_structural_qualification",
+      "reviewed_installation": "floor",
+      "evidence": [
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/canonical_catalog_raw.json",
+          "sha256": "debd0f401407818f47ca7a1e1fcc9df21c972fea9811ac9c96438c9848e51a3c",
+          "roles": [
+            "canonical_geometry"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/f401c614970ada44d00ce79eb53eb5f5522df350_front.png",
+          "sha256": "dafaffe466cb6888f641886021185bff0e01497e2c094b71db16fdd4af91beae",
+          "roles": [
+            "front",
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/f401c614970ada44d00ce79eb53eb5f5522df350_back.png",
+          "sha256": "faa48482d049c546dc0433f53fe95dd17cb7ace1c7bb15cbf0862ccd9c4feaa1",
+          "roles": [
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/f401c614970ada44d00ce79eb53eb5f5522df350/record.json",
+          "sha256": "173a73c8cc78b98521ad21ace9535e80f1cb56df29c8d8c85bd7af19b9254bc1",
+          "roles": [
+            "source_identity"
+          ]
+        }
+      ],
+      "installation_review": "Reviewed rigid placement using canonical front/back geometry; original source materials retained. Structural load and articulated operation not certified.",
+      "binding_semantic_key": "kitchen_counter",
+      "canonical_front_status": "reviewed_source_canonical_multiview"
+    },
+    {
+      "asset_id": "hssd:objects/9/98a97b97fd55df6f6dfef44eef86b6b863df5517",
+      "asset_sha256": "8991d217210504cd54eb48ab4023fed64fcf1a6eb03d7adc4f20f93c74d44020",
+      "canonical_front_axis": "-Y",
+      "canonical_path": "${RHG_ASSET_AUDIT_ROOT}/repairs/hssd_restored/objects/9/98a97b97fd55df6f6dfef44eef86b6b863df5517.glb",
+      "canonical_transform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "category": "range_hood",
+      "dimensions_m": [
+        1.1957425475120544,
+        0.4853978604078293,
+        1.192903251387179
+      ],
+      "role": "range_hood",
+      "runtime_path": "${RHG_ASSET_AUDIT_ROOT}/repairs/hssd_restored/objects/9/98a97b97fd55df6f6dfef44eef86b6b863df5517.glb",
+      "runtime_sha256": "8991d217210504cd54eb48ab4023fed64fcf1a6eb03d7adc4f20f93c74d44020",
+      "uniform_scale": 1.0,
+      "canonical_bounds_m": {
+        "min": [
+          -0.5984907150268555,
+          -0.2426987886428833,
+          -1.1866313219070435
+        ],
+        "max": [
+          0.597251832485199,
+          0.24269907176494598,
+          0.006271929480135441
+        ]
+      },
+      "review_scope": "geometry_review_not_structural_qualification",
+      "reviewed_installation": "wall",
+      "evidence": [
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/canonical_catalog_raw.json",
+          "sha256": "debd0f401407818f47ca7a1e1fcc9df21c972fea9811ac9c96438c9848e51a3c",
+          "roles": [
+            "canonical_geometry"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/98a97b97fd55df6f6dfef44eef86b6b863df5517_front.png",
+          "sha256": "09394145283b3ec2577373c0720096788521c4797ff707d31b6750cb126af50d",
+          "roles": [
+            "front",
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/98a97b97fd55df6f6dfef44eef86b6b863df5517_back.png",
+          "sha256": "6cc8c3a607bc4422b0febb26177ed7cb4f1dfca71f4a8e6d6dcbea5d12f2a237",
+          "roles": [
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/98a97b97fd55df6f6dfef44eef86b6b863df5517/record.json",
+          "sha256": "bddb8fdb4c70074984cc1a295267042549b772e6755b3dd7e6d1a942b6a58174",
+          "roles": [
+            "source_identity"
+          ]
+        }
+      ],
+      "installation_review": "Reviewed rigid placement using canonical front/back geometry; original source materials retained. Structural load and articulated operation not certified.",
+      "binding_semantic_key": "range_hood",
+      "canonical_front_status": "reviewed_source_canonical_multiview",
+      "mounting_gap_m": 0.75
+    },
+    {
+      "asset_id": "hssd:objects/7/70b446e54a1868313eae5bf4003c9e53306ee039",
+      "asset_sha256": "5130b5e957ff2e7c806291fd811284b4da595f1b31d1dda4e95c1252aaca9f0b",
+      "canonical_front_axis": "-Y",
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/hssd-hab/objects/7/70b446e54a1868313eae5bf4003c9e53306ee039.glb",
+      "canonical_transform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "category": "upper_cabinet",
+      "dimensions_m": [
+        0.6005000472068787,
+        0.34839561057742685,
+        0.7700001299381256
+      ],
+      "role": "cabinet",
+      "runtime_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/hssd-hab/objects/7/70b446e54a1868313eae5bf4003c9e53306ee039.glb",
+      "runtime_sha256": "5130b5e957ff2e7c806291fd811284b4da595f1b31d1dda4e95c1252aaca9f0b",
+      "uniform_scale": 1.0,
+      "canonical_bounds_m": {
+        "min": [
+          -0.30025002360343933,
+          -0.34955349564552307,
+          -0.3850000500679016
+        ],
+        "max": [
+          0.30025002360343933,
+          -0.0011578850680962205,
+          0.385000079870224
+        ]
+      },
+      "review_scope": "geometry_review_not_structural_qualification",
+      "reviewed_installation": "wall",
+      "evidence": [
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/canonical_catalog_raw.json",
+          "sha256": "debd0f401407818f47ca7a1e1fcc9df21c972fea9811ac9c96438c9848e51a3c",
+          "roles": [
+            "canonical_geometry"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/70b446e54a1868313eae5bf4003c9e53306ee039_front.png",
+          "sha256": "b24add9e11e5c94be4cef5864741f3e11830489bd5cb028a9e93cf27d822001f",
+          "roles": [
+            "front",
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/70b446e54a1868313eae5bf4003c9e53306ee039_back.png",
+          "sha256": "5d4672c4263c1833d18bead55c5d46ce14df5bd4aca35f00da6305a2e1bc2031",
+          "roles": [
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/70b446e54a1868313eae5bf4003c9e53306ee039/record.json",
+          "sha256": "5da66970b0a90c549ccf84d41a3bb46b5933a808181dfb83787b96617acd868a",
+          "roles": [
+            "source_identity"
+          ]
+        }
+      ],
+      "installation_review": "Reviewed rigid placement using canonical front/back geometry; original source materials retained. Structural load and articulated operation not certified.",
+      "binding_semantic_key": "upper_cabinet",
+      "canonical_front_status": "reviewed_source_canonical_multiview"
+    },
+    {
+      "asset_id": "hssd:objects/2/20dbe8187f7e98eeb7e369e31c6879148f46fb50",
+      "category": "kettle",
+      "runtime_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/hssd-hab/objects/2/20dbe8187f7e98eeb7e369e31c6879148f46fb50.glb",
+      "runtime_sha256": "1b4f87a7ca8e87e1c9e4619592cc12f44f10c3356dc6d849ceddf54dc3e03892",
+      "canonical_path": "${RHG_LIBRARY_ROOT}/models/robohousegen/high_quality/hssd-hab/objects/2/20dbe8187f7e98eeb7e369e31c6879148f46fb50.glb",
+      "asset_sha256": "1b4f87a7ca8e87e1c9e4619592cc12f44f10c3356dc6d849ceddf54dc3e03892",
+      "canonical_transform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "dimensions_m": [
+        0.24164218455553055,
+        0.19858711957931519,
+        0.2981393933296204
+      ],
+      "reviewed_installation": "surface",
+      "canonical_front_axis": "-Y",
+      "front_policy": "Water-level window faces the aisle; handle +X and spout -X in canonical frame. Operational switch is unknown; no electrical/operation certification.",
+      "review_scope": "geometry_review_not_structural_qualification",
+      "source_record_id": "499d96a5e05a29ab0b029ea159051e0a19628660741defb1c3d36bd9ee79b236",
+      "role": "small_appliance",
+      "canonical_front_status": "reviewed_visual_observation_face",
+      "binding_semantic_key": "kettle",
+      "evidence": [
+        {
+          "path": "${RHG_FURNITURE_USABILITY_ROOT}/frozen/hssd_objects_semantics.csv",
+          "sha256": "15aa3d66f10bc29cbb6814ca6b800791e7cdde07b98575397ed0c44fa285bb0b",
+          "roles": [
+            "source_identity"
+          ]
+        },
+        {
+          "path": "${RHG_FURNITURE_USABILITY_ROOT}/evidence/74325ffa5b7751c1eb746ad4fa43054bae9b73effe297413a3370c544b590c6c/geometry_intermediate.json",
+          "sha256": "171dd7aef355ff6fbfe01349ae9fc88b82afc2ef5446b16c7f6492609758547e",
+          "roles": [
+            "canonical_geometry"
+          ]
+        },
+        {
+          "path": "${RHG_FURNITURE_USABILITY_ROOT}/evidence/74325ffa5b7751c1eb746ad4fa43054bae9b73effe297413a3370c544b590c6c/execution_candidate.json",
+          "sha256": "dbdbd929bcb6176ef8b8574f6d90c1cb846f5aef1422d62065f2d8e94f5b3818",
+          "roles": [
+            "canonical_geometry"
+          ]
+        },
+        {
+          "path": "${RHG_FURNITURE_USABILITY_ROOT}/evidence/74325ffa5b7751c1eb746ad4fa43054bae9b73effe297413a3370c544b590c6c/from_posX_negY.png",
+          "sha256": "4c06a10e21d535d4acba2b586a22e83159c12e9243f41407f0b9a3fd36d66bbc",
+          "roles": [
+            "front",
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_FURNITURE_USABILITY_ROOT}/evidence/74325ffa5b7751c1eb746ad4fa43054bae9b73effe297413a3370c544b590c6c/top.png",
+          "sha256": "18721fe312d79ca84c7fb78508b6368499ca6ecc3bb99b77fb8cfee7c1ad58b9",
+          "roles": [
+            "installation"
+          ]
+        },
+        {
+          "path": "${RHG_KITCHEN_EVIDENCE_ROOT}/kettle_orientation_review.json",
+          "sha256": "9594582ac4a146ed5db937b8b7ea055a8714428cd8fcd1ad5f7db5de3af01ce2",
+          "roles": [
+            "front",
+            "installation"
+          ]
+        }
+      ]
+    }
+  ]
+}

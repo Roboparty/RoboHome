@@ -1,0 +1,41 @@
+schema_version: "1.0"
+core:
+  database_url: sqlite:///./data/robothousegen.db
+  artifact_root: ./artifacts
+  random_seed: 42
+task_catalog:
+  reviewed_sources:
+    - docs/人形任务三维度任务预览网页_20260731.html
+  internet_candidates_require_review: true
+task_agent:
+  allow_unregistered_skills: false
+  allow_generated_evaluator_code: false
+scenesmith:
+  commit: 67cc408fd38334b4a926efef45e284302ed5055b
+  mode: retrieval_first
+  generated_asset_fallback: optional
+  command_env: SCENESMITH_COMMAND
+  asset_catalog: inputs/assets/retrieval_catalog.json
+  gpu_ids: [0, 1, 2, 3]
+  timeout_s: 14400
+scene_generation:
+  backend: auto
+  strict_generated_entity_binding: true
+  deterministic_fallback: true
+embodiedgen:
+  version: v2.0.0
+  mode: isolated_adapter
+  command_env: EMBODIEDGEN_COMMAND
+sam3d:
+  mode: isolated_adapter
+  enabled: true
+  minimum_vram_gb: 32
+  memory_strategy: staged_process
+  stage_gpu_ids: [0, 1]
+  experimental: true
+  sam3_checkpoint: inputs/models/sam3/sam3.pt
+  pipeline_config: inputs/models/sam-3d-objects/checkpoints/pipeline.yaml
+isaac:
+  version: "5.1"
+  arena_release: release/0.2.1
+  headless: true

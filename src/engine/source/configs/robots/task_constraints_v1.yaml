@@ -1,0 +1,201 @@
+schema_version: '1.0'
+sources:
+  DIM-v3-PROFILES.json: b303447734fe2b227070d24a9bbc390840979f1ea15ba686952dace7a4ee3d09
+  fields: actual_body_width_m, footprint_front/back_x_m, minimum_carry_straight_width_m
+    (ROUGH corridor floors), carry_turn_diameter_m, grasp_width_limit_m; DEPTH-RULES.md
+    formula, shoulder_height_posture_envelope_m, arm_total_to_tool_m, front_to_shoulder_m,
+    per_side_hand_reserve_m; G1 contact offset 0.073 m
+  DEPTH-RULES.md: 6804642b80b63f9b027ffd43d480aa7381260f06ff832b1678dbb5adc643e669
+robots:
+  luna:
+    body_width_m: 0.5476650893688202
+    body_depth_m: 0.6695690751075745
+    carry_corridor_width_m: 0.8
+    carry_turn_diameter_m: 1.7763851499378573
+    max_grip_dimension_m: 0.08699565798567345
+    support_height_range_m:
+    - 0.4
+    - 1.3
+    depth_model:
+      arm_total_to_tool_m: 0.8060440911132172
+      front_to_shoulder_m: 0.23750119533269237
+      shoulder_height_posture_envelope_m:
+      - 0.9760678380719294
+      - 1.3145818965270974
+      per_side_hand_reserve_m: 0.0055
+      contact_offset_m: 0.0
+      reference_object_half_height_m: 0.05
+      body_edge_clearance_m: 0.01
+      k:
+        comfort: 0.8
+        reachable: 0.95
+        edge: 1.0
+    depth_table:
+    - height_m: 0.4
+      comfort_m: 0.11991321697955237
+      reachable_m: 0.30342783569916487
+      edge_m: 0.35770307562409287
+    - height_m: 0.5
+      comfort_m: 0.2310222819125471
+      reachable_m: 0.3832588412792557
+      edge_m: 0.4312306909304695
+    - height_m: 0.6
+      comfort_m: 0.30331912079728574
+      reachable_m: 0.4398482845717263
+      edge_m: 0.48414657940018324
+    - height_m: 0.7
+      comfort_m: 0.35090762373964457
+      reachable_m: 0.4786093359052125
+      edge_m: 0.5206915146032461
+    - height_m: 0.8
+      comfort_m: 0.37939063681548657
+      reachable_m: 0.5022918186907362
+      edge_m: 0.5431231523809058
+    - height_m: 0.9
+      comfort_m: 0.39130695841217245
+      reachable_m: 0.5122968542185796
+      edge_m: 0.5526212625449342
+    - height_m: 1.0
+      comfort_m: 0.39183407755788136
+      reachable_m: 0.5127406912248639
+      edge_m: 0.5530428957805248
+    - height_m: 1.1
+      comfort_m: 0.39183407755788136
+      reachable_m: 0.5127406912248639
+      edge_m: 0.5530428957805248
+    - height_m: 1.2
+      comfort_m: 0.39183407755788136
+      reachable_m: 0.5127406912248639
+      edge_m: 0.5530428957805248
+    - height_m: 1.3
+      comfort_m: 0.390860658724716
+      reachable_m: 0.5119211502522095
+      edge_m: 0.5522643725173898
+  g1:
+    body_width_m: 0.3304524028458595
+    body_depth_m: 0.19560393513368773
+    carry_corridor_width_m: 0.55
+    carry_turn_diameter_m: 1.2305178475704526
+    max_grip_dimension_m: 0.13135820576568538
+    support_height_range_m:
+    - 0.4
+    - 1.3
+    depth_model:
+      arm_total_to_tool_m: 0.452002356977085
+      front_to_shoulder_m: 0.125004873903219
+      shoulder_height_posture_envelope_m:
+      - 0.7138164174362676
+      - 1.0836437524222113
+      per_side_hand_reserve_m: 0.0055
+      contact_offset_m: 0.073
+      reference_object_half_height_m: 0.05
+      body_edge_clearance_m: 0.01
+      k:
+        comfort: 0.8
+        reachable: 0.95
+        edge: 1.0
+    depth_table:
+    - height_m: 0.4
+      comfort_m: 0.20486405469666866
+      reachable_m: 0.2870567096986674
+      edge_m: 0.3133986100254546
+    - height_m: 0.5
+      comfort_m: 0.26204075124936893
+      reachable_m: 0.334439534695731
+      edge_m: 0.35828531867261854
+    - height_m: 0.6
+      comfort_m: 0.2893861167173584
+      reachable_m: 0.35782782093694493
+      edge_m: 0.38060446174247314
+    - height_m: 0.7
+      comfort_m: 0.2940970116784491
+      reachable_m: 0.36189736522501165
+      edge_m: 0.38449748307386594
+    - height_m: 0.8
+      comfort_m: 0.2940970116784491
+      reachable_m: 0.36189736522501165
+      edge_m: 0.38449748307386594
+    - height_m: 0.9
+      comfort_m: 0.2940970116784491
+      reachable_m: 0.36189736522501165
+      edge_m: 0.38449748307386594
+    - height_m: 1.0
+      comfort_m: 0.2940970116784491
+      reachable_m: 0.36189736522501165
+      edge_m: 0.38449748307386594
+    - height_m: 1.1
+      comfort_m: 0.28900140935528756
+      reachable_m: 0.35749598783143205
+      edge_m: 0.38028714143389214
+    - height_m: 1.2
+      comfort_m: 0.260997800861195
+      reachable_m: 0.3335558909496607
+      edge_m: 0.3574439926717859
+    - height_m: 1.3
+      comfort_m: 0.2029090866857777
+      reachable_m: 0.2854791155345761
+      edge_m: 0.3119128801778673
+  rp1:
+    body_width_m: 0.36650787365436555
+    body_depth_m: 0.35665881296110563
+    carry_corridor_width_m: 0.7
+    carry_turn_diameter_m: 1.1208184582752898
+    max_grip_dimension_m: 0.12400010709085094
+    support_height_range_m:
+    - 0.45
+    - 1.3
+    depth_model:
+      arm_total_to_tool_m: 0.6143845954825381
+      front_to_shoulder_m: 0.20445058973528688
+      shoulder_height_posture_envelope_m:
+      - 0.9195645896823352
+      - 1.0995645896823354
+      per_side_hand_reserve_m: 0.0017269185469085528
+      contact_offset_m: 0.0
+      reference_object_half_height_m: 0.05
+      body_edge_clearance_m: 0.01
+      k:
+        comfort: 0.8
+        reachable: 0.95
+        edge: 1.0
+    depth_table:
+    - height_m: 0.4
+      comfort_m: 0
+      reachable_m: 0.13048422200252116
+      edge_m: 0.1800263878151324
+    - height_m: 0.5
+      comfort_m: 0.10786231951574995
+      reachable_m: 0.23558268604711982
+      edge_m: 0.274628405719632
+    - height_m: 0.6
+      comfort_m: 0.19481486139854345
+      reachable_m: 0.3015098405268398
+      edge_m: 0.33591248723994427
+    - height_m: 0.7
+      comfort_m: 0.2451549595457867
+      reachable_m: 0.3423143081783456
+      edge_m: 0.3743445328746976
+    - height_m: 0.8
+      comfort_m: 0.2703824199987135
+      reachable_m: 0.3633274761569911
+      edge_m: 0.39425610729657523
+    - height_m: 0.9
+      comfort_m: 0.27533016810383504
+      reachable_m: 0.3674878574262158
+      edge_m: 0.3982070872003427
+    - height_m: 1.0
+      comfort_m: 0.27533016810383504
+      reachable_m: 0.3674878574262158
+      edge_m: 0.3982070872003427
+    - height_m: 1.1
+      comfort_m: 0.2727356387413671
+      reachable_m: 0.36530467417365786
+      edge_m: 0.39613344258536076
+    - height_m: 1.2
+      comfort_m: 0.25174233877384766
+      reachable_m: 0.34776792032778037
+      edge_m: 0.3795049729851303
+    - height_m: 1.3
+      comfort_m: 0.20674317128481015
+      reachable_m: 0.3110296278479563
+      edge_m: 0.34484881589989225

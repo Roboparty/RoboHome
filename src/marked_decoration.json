@@ -1,0 +1,420 @@
+{
+  "schema": "rhg.marked-decoration.v1",
+  "scope": "Explicit five marked positions in the reviewed saved 120sqm house",
+  "assets": {
+    "hssd:objects/7/7c8c31b60d695dee8aa102f34cba9b2070167a48": {
+      "asset_id": "hssd:objects/7/7c8c31b60d695dee8aa102f34cba9b2070167a48",
+      "canonical_path": "${RHG_ASSET_AUDIT_ROOT}/repairs/hssd_restored/objects/7/7c8c31b60d695dee8aa102f34cba9b2070167a48.glb",
+      "runtime_path": "${RHG_ASSET_AUDIT_ROOT}/repairs/hssd_restored/objects/7/7c8c31b60d695dee8aa102f34cba9b2070167a48.glb",
+      "asset_sha256": "2abe04e51bfc908b7a22123f26dc1995f3ddd9723d5d6790adaf0f089194a9a6",
+      "runtime_sha256": "2abe04e51bfc908b7a22123f26dc1995f3ddd9723d5d6790adaf0f089194a9a6",
+      "canonical_transform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "canonical_front_axis": "+Y",
+      "dimensions_m": [
+        0.33896906673908234,
+        0.2918931394815445,
+        0.7837546305381693
+      ],
+      "source_dependency_sha256": {
+        "${RHG_ASSET_AUDIT_ROOT}/repairs/hssd_restored/objects/7/7c8c31b60d695dee8aa102f34cba9b2070167a48.glb": "2abe04e51bfc908b7a22123f26dc1995f3ddd9723d5d6790adaf0f089194a9a6"
+      },
+      "prepared_source_frame_contract": {
+        "canonical_front_axis": "+Y",
+        "units": "m",
+        "up_axis": "Z"
+      },
+      "source_attribute_release": {
+        "delivery": "${RHG_FURNITURE_USABILITY_ROOT}/releases/final_20261014_r9/delivery.json",
+        "sha256": "9b6a8ea2f802eefcc34d15494074d35a09ab098f2b3c7290c36a1d1f66afcc82",
+        "records_sha256": "59bc023442843f17e4a62fa01ee297d40803124f1738f585de117c435651e0a4"
+      },
+      "source_release_record_id": "88c2ec44342d973fe54084263a590ccb2a304a0c75fb3e0ab2c76ba4b9076c6e"
+    },
+    "replicacad:objects/frl_apartment_indoor_plant_01": {
+      "asset_id": "replicacad:objects/frl_apartment_indoor_plant_01",
+      "canonical_path": "${RHG_REPLICACAD_ROOT}/objects/frl_apartment_indoor_plant_01.glb",
+      "runtime_path": "${RHG_REPLICACAD_ROOT}/objects/frl_apartment_indoor_plant_01.glb",
+      "asset_sha256": "dd4610428ab8b44e5b70ef3b0e26299bed7cc01610f3b5d78975dad057dbcc52",
+      "runtime_sha256": "dd4610428ab8b44e5b70ef3b0e26299bed7cc01610f3b5d78975dad057dbcc52",
+      "canonical_transform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "canonical_front_axis": "+Y",
+      "dimensions_m": [
+        0.5173050463199615,
+        0.4904852658510208,
+        1.490622103214264
+      ],
+      "source_dependency_sha256": {
+        "${RHG_REPLICACAD_ROOT}/objects/frl_apartment_indoor_plant_01.glb": "dd4610428ab8b44e5b70ef3b0e26299bed7cc01610f3b5d78975dad057dbcc52"
+      },
+      "prepared_source_frame_contract": {
+        "canonical_front_axis": "+Y",
+        "units": "m",
+        "up_axis": "Z"
+      },
+      "source_attribute_release": {
+        "delivery": "${RHG_FURNITURE_USABILITY_ROOT}/releases/final_20261014_r9/delivery.json",
+        "sha256": "9b6a8ea2f802eefcc34d15494074d35a09ab098f2b3c7290c36a1d1f66afcc82",
+        "records_sha256": "59bc023442843f17e4a62fa01ee297d40803124f1738f585de117c435651e0a4"
+      },
+      "source_release_record_id": "717778bbb5ab92595c8aa98926912475ee8540afea5b005f2165a42efb5b3415"
+    },
+    "replicacad:objects/frl_apartment_indoor_plant_02": {
+      "asset_id": "replicacad:objects/frl_apartment_indoor_plant_02",
+      "canonical_path": "${RHG_REPLICACAD_ROOT}/objects/frl_apartment_indoor_plant_02.glb",
+      "runtime_path": "${RHG_REPLICACAD_ROOT}/objects/frl_apartment_indoor_plant_02.glb",
+      "asset_sha256": "f945236bed12d3d77f369f8dc665690f968d4c95beaed79a71b5bf94d6652c01",
+      "runtime_sha256": "f945236bed12d3d77f369f8dc665690f968d4c95beaed79a71b5bf94d6652c01",
+      "canonical_transform": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "canonical_front_axis": "+Y",
+      "dimensions_m": [
+        0.6697515845298767,
+        0.7122540771961212,
+        1.7901539206504822
+      ],
+      "source_dependency_sha256": {
+        "${RHG_REPLICACAD_ROOT}/objects/frl_apartment_indoor_plant_02.glb": "f945236bed12d3d77f369f8dc665690f968d4c95beaed79a71b5bf94d6652c01"
+      },
+      "prepared_source_frame_contract": {
+        "canonical_front_axis": "+Y",
+        "units": "m",
+        "up_axis": "Z"
+      },
+      "source_attribute_release": {
+        "delivery": "${RHG_FURNITURE_USABILITY_ROOT}/releases/final_20261014_r9/delivery.json",
+        "sha256": "9b6a8ea2f802eefcc34d15494074d35a09ab098f2b3c7290c36a1d1f66afcc82",
+        "records_sha256": "59bc023442843f17e4a62fa01ee297d40803124f1738f585de117c435651e0a4"
+      },
+      "source_release_record_id": "39162442ddf0e764a88f3ea4a6b62a4d16a6c36c16a4141efa7a2aa17efea89a"
+    }
+  },
+  "plants": [
+    {
+      "entity_id": "master__marked_greenery__01",
+      "room_id": "master",
+      "asset_id": "replicacad:objects/frl_apartment_indoor_plant_01",
+      "bbox_center_xy_m": [
+        0.48,
+        11.3
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "entity_id": "bedroom_3__marked_greenery__01",
+      "room_id": "bedroom_3",
+      "asset_id": "hssd:objects/7/7c8c31b60d695dee8aa102f34cba9b2070167a48",
+      "bbox_center_xy_m": [
+        4.55,
+        11.53
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "entity_id": "balcony__marked_greenery__01",
+      "room_id": "balcony",
+      "asset_id": "replicacad:objects/frl_apartment_indoor_plant_02",
+      "bbox_center_xy_m": [
+        8.7,
+        13.5
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "entity_id": "living__marked_greenery__01",
+      "room_id": "living",
+      "asset_id": "replicacad:objects/frl_apartment_indoor_plant_01",
+      "bbox_center_xy_m": [
+        8.48,
+        11.3
+      ],
+      "yaw_deg": 0.0
+    },
+    {
+      "entity_id": "dining__marked_greenery__01",
+      "room_id": "dining",
+      "asset_id": "hssd:objects/7/7c8c31b60d695dee8aa102f34cba9b2070167a48",
+      "bbox_center_xy_m": [
+        8.42,
+        4.15
+      ],
+      "yaw_deg": 0.0
+    }
+  ],
+  "floor_rooms": [
+    "kitchen",
+    "bath",
+    "balcony"
+  ],
+  "tile": {
+    "asset_id": "material:interior_blender_20261009:p63_0222",
+    "material_id": "material:interior_blender_20261009:p63_0222",
+    "family_id": "material:interior_blender_20261009:p63_0222",
+    "role": "floor_wet",
+    "source": "ambientCG",
+    "license": "CC0-1.0",
+    "source_url": "https://ambientcg.com/view?id=Tiles002",
+    "channels": {
+      "baseColor": {
+        "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/tiles/Tiles002_2K-JPG/Tiles002_2K_Color.jpg",
+        "sha256": "db1760fc347475b256794b492a44697244ecf6509529402fde6636e65fd1aa11",
+        "image_size": [
+          2000,
+          2000
+        ],
+        "color_space": "sRGB"
+      },
+      "roughness": {
+        "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/tiles/Tiles002_2K-JPG/Tiles002_2K_Roughness.jpg",
+        "sha256": "03d790fc3fb867feaf2342254d0bce6b60b1a488de3b5863d140324ede4cbca7",
+        "image_size": [
+          2000,
+          2000
+        ],
+        "color_space": "raw"
+      },
+      "normal": {
+        "source_path": "${RHG_ARTIFACT_CACHE_ROOT}/material_catalog/normal_dx_to_gl/294aa5b86a1cadc8cbc15ff79237b48d0fb296f003ad5d9baa71d894d69f0b76/normal_gl.png",
+        "sha256": "2f93e14123b60d9ea27eb21b659b0581a0b57aac6877c427ac8c038daa4edd1f",
+        "image_size": [
+          2000,
+          2000
+        ],
+        "color_space": "raw",
+        "conversion": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/tiles/Tiles002_2K-JPG/Tiles002_2K_NormalDX.jpg",
+          "source_sha256": "294aa5b86a1cadc8cbc15ff79237b48d0fb296f003ad5d9baa71d894d69f0b76",
+          "sha256": "2f93e14123b60d9ea27eb21b659b0581a0b57aac6877c427ac8c038daa4edd1f",
+          "transform": "normal_dx_to_gl_encoded_green_255_minus_g_v1",
+          "receipt_path": "${RHG_ARTIFACT_CACHE_ROOT}/material_catalog/normal_dx_to_gl/294aa5b86a1cadc8cbc15ff79237b48d0fb296f003ad5d9baa71d894d69f0b76/conversion.json"
+        }
+      }
+    },
+    "required_channels": [
+      "baseColor",
+      "roughness",
+      "normal"
+    ],
+    "normal_convention": "OpenGL",
+    "normal_convention_provenance": "DirectX_source_converted_by_inverting_encoded_green_channel_lossless_PNG",
+    "texture_scale_m": [
+      2.4,
+      2.4
+    ],
+    "texture_scale_provenance": "engineering_one_metre_floor_mapping_not_provider_measurement",
+    "uv_policy": "world_box_metres",
+    "roughness_default": 0.45,
+    "quality_tier": null,
+    "quality_provenance": "source_quality_tier_and_numeric_score_unspecified",
+    "source_provenance": {
+      "registered_asset_id": "material:interior_blender_20261009:p63_0222",
+      "collection_link": "materials/interior_blender_20261009",
+      "source_catalog": "${RHG_LIBRARY_ROOT}/registry/interior_materials_20261009.jsonl",
+      "source_catalog_sha256": "3bf0a3d8faa8c64a3dddd9312c076dce53e2795fabf5c55c7ce870b5516b374c",
+      "collection_relative_path": "01室内常用/05瓷砖与马赛克/63_ambientCG贴图.blend",
+      "original_source": "ambientCG/5.blend",
+      "original_map_records": {
+        "baseColor": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/tiles/Tiles002_2K-JPG/Tiles002_2K_Color.jpg",
+          "sha256": "db1760fc347475b256794b492a44697244ecf6509529402fde6636e65fd1aa11"
+        },
+        "roughness": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/tiles/Tiles002_2K-JPG/Tiles002_2K_Roughness.jpg",
+          "sha256": "03d790fc3fb867feaf2342254d0bce6b60b1a488de3b5863d140324ede4cbca7"
+        },
+        "normal": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/tiles/Tiles002_2K-JPG/Tiles002_2K_NormalDX.jpg",
+          "sha256": "294aa5b86a1cadc8cbc15ff79237b48d0fb296f003ad5d9baa71d894d69f0b76"
+        },
+        "displacement": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/tiles/Tiles002_2K-JPG/Tiles002_2K_Displacement.jpg",
+          "sha256": "36da6f4bec36cb74dc6a88fde8be88fd9b292b48cac64e22f6be4fb838fc8bf6"
+        }
+      },
+      "source_identity_basis": "registered_ambientCG_name_and_native_channel_names_not_upstream_download_hash_verification",
+      "license_evidence": "https://docs.ambientcg.com/license/",
+      "provider_evidence_reviewed_on": "2026-10-13",
+      "inventory_admission": "not_evaluated_by_library_setup",
+      "displacement_policy": "source_retained_not_applied_to_structural_geometry",
+      "surface_finish": "tile_floor",
+      "use_basis": "official_tile_floor_or_terrazzo_appearance_not_wet_slip_certification",
+      "floor_admission_scope": "all_evidence_qualified_registered_sets_no_numeric_cap",
+      "provider_tags": [
+        "2",
+        "bathroom",
+        "floor",
+        "stone",
+        "tiles",
+        "white"
+      ],
+      "provider_asset_id": "Tiles002",
+      "provider_evidence_sha256": "62b1fd77153c914421e4a732bf29ff7eefd85ba798966132a125ae958101d835",
+      "physical_certification": false
+    },
+    "material_revision": "341bdfb58e8f417637a8e503e7ed4ff9b1d4f93236279510f2dffac507b93442",
+    "decoded_content_sha256": "b338e8f142015be5001952a6d89b4f938be3de42ae3fc2f350eb69c26e26d6d4",
+    "normal_strength": 0.35
+  },
+  "wood": {
+    "asset_id": "material:interior_blender_20261009:p63_0072",
+    "material_id": "material:interior_blender_20261009:p63_0072",
+    "family_id": "material:interior_blender_20261009:p63_0072",
+    "role": "door_family",
+    "source": "ambientCG",
+    "license": "CC0-1.0",
+    "source_url": "https://ambientcg.com/view?id=Wood021",
+    "channels": {
+      "baseColor": {
+        "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/wood/Wood021_2K-JPG/Wood021_2K_Color.jpg",
+        "sha256": "f60935b898934035472b3b03be48d52ea193a502e2e4109d46d2bad9a9af01cb",
+        "image_size": [
+          2048,
+          2048
+        ],
+        "color_space": "sRGB"
+      },
+      "roughness": {
+        "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/wood/Wood021_2K-JPG/Wood021_2K_Roughness.jpg",
+        "sha256": "bd575d09d1b5e67d0e6c267cf594e6dd6f875bfedb144a5e8ca6b8ec73d78043",
+        "image_size": [
+          2048,
+          2048
+        ],
+        "color_space": "raw"
+      },
+      "normal": {
+        "source_path": "${RHG_ARTIFACT_CACHE_ROOT}/material_catalog/normal_dx_to_gl/d0514a89442da3d204083ceeb970686178428d88b7f21ab8d80b4e09bd9d8dbe/normal_gl.png",
+        "sha256": "31301f6338d2fb79763da98c37cbc24073370a2a5629ee38915137b276feff11",
+        "image_size": [
+          2048,
+          2048
+        ],
+        "color_space": "raw",
+        "conversion": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/wood/Wood021_2K-JPG/Wood021_2K_NormalDX.jpg",
+          "source_sha256": "d0514a89442da3d204083ceeb970686178428d88b7f21ab8d80b4e09bd9d8dbe",
+          "sha256": "31301f6338d2fb79763da98c37cbc24073370a2a5629ee38915137b276feff11",
+          "transform": "normal_dx_to_gl_encoded_green_255_minus_g_v1",
+          "receipt_path": "${RHG_ARTIFACT_CACHE_ROOT}/material_catalog/normal_dx_to_gl/d0514a89442da3d204083ceeb970686178428d88b7f21ab8d80b4e09bd9d8dbe/conversion.json"
+        }
+      }
+    },
+    "required_channels": [
+      "baseColor",
+      "roughness",
+      "normal"
+    ],
+    "normal_convention": "OpenGL",
+    "normal_convention_provenance": "DirectX_source_converted_by_inverting_encoded_green_channel_lossless_PNG",
+    "texture_scale_m": [
+      0.8,
+      0.8
+    ],
+    "texture_scale_provenance": "provider_approximate_80cm_square_not_exact_measurement",
+    "uv_policy": "world_box_metres",
+    "roughness_default": 0.45,
+    "quality_tier": null,
+    "quality_provenance": "source_quality_tier_and_numeric_score_unspecified",
+    "source_provenance": {
+      "registered_asset_id": "material:interior_blender_20261009:p63_0072",
+      "collection_link": "materials/interior_blender_20261009",
+      "source_catalog": "${RHG_LIBRARY_ROOT}/registry/interior_materials_20261009.jsonl",
+      "source_catalog_sha256": "3bf0a3d8faa8c64a3dddd9312c076dce53e2795fabf5c55c7ce870b5516b374c",
+      "collection_relative_path": "01室内常用/02木饰面与家具板材/63_ambientCG贴图.blend",
+      "original_source": "ambientCG/5.blend",
+      "original_map_records": {
+        "baseColor": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/wood/Wood021_2K-JPG/Wood021_2K_Color.jpg",
+          "sha256": "f60935b898934035472b3b03be48d52ea193a502e2e4109d46d2bad9a9af01cb"
+        },
+        "roughness": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/wood/Wood021_2K-JPG/Wood021_2K_Roughness.jpg",
+          "sha256": "bd575d09d1b5e67d0e6c267cf594e6dd6f875bfedb144a5e8ca6b8ec73d78043"
+        },
+        "normal": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/wood/Wood021_2K-JPG/Wood021_2K_NormalDX.jpg",
+          "sha256": "d0514a89442da3d204083ceeb970686178428d88b7f21ab8d80b4e09bd9d8dbe"
+        },
+        "displacement": {
+          "source_path": "${RHG_LIBRARY_ROOT}/materials/interior_blender_20261009/资源依赖/large/wood/Wood021_2K-JPG/Wood021_2K_Displacement.jpg",
+          "sha256": "fc4d05552abeebdda8b11857bb2adb79070c532e60e742240a17d0db478d9e20"
+        }
+      },
+      "source_identity_basis": "registered_ambientCG_name_and_native_channel_names_not_upstream_download_hash_verification",
+      "license_evidence": "https://docs.ambientcg.com/license/",
+      "provider_evidence_reviewed_on": "2026-10-13",
+      "inventory_admission": "not_evaluated_by_library_setup",
+      "displacement_policy": "source_retained_not_applied_to_structural_geometry",
+      "surface_finish": "engineering_continuous_wood_door_finish",
+      "use_basis": "official_smooth_wood_engineering_door_veneer_appearance",
+      "provider_tags": [
+        "21",
+        "clean",
+        "fine",
+        "smooth",
+        "wood"
+      ],
+      "provider_asset_id": "Wood021",
+      "provider_evidence_sha256": "62b1fd77153c914421e4a732bf29ff7eefd85ba798966132a125ae958101d835",
+      "floor_admission_scope": "all_evidence_qualified_registered_sets_no_numeric_cap",
+      "physical_certification": false
+    },
+    "material_revision": "d44355e52b5e97068f2479c8dc832420499776f21ff65879dca8907f693c71ca",
+    "decoded_content_sha256": "79519823cd601767cd395bde31ba80e843693b54b5fea8e928dd0a60f781450d"
+  },
+  "wardrobe_entity_id": "bedroom_2_wardrobe",
+  "wardrobe_material_names": [
+    "MIRROR",
+    "Material__1"
+  ],
+  "minimum_furniture_gap_m": 0.04
+}

@@ -1,0 +1,184 @@
+{
+  "schema": "robohousegen.sample_floorplan_truth.v1",
+  "source_corpus": "synthetic_apartment.json",
+  "source_corpus_sha256": "1032726a803491838f08c642805bfb806da78fef06f65395740ff0d8175042b5",
+  "plan_index": 0,
+  "plan_id": "synthetic_apartment_v1",
+  "image_size_px": [
+    887,
+    690
+  ],
+  "scale_m_per_pixel": 0.0136986301369863,
+  "pixels_per_meter": 73,
+  "coordinate_mapping": {
+    "origin_px": [
+      100,
+      100
+    ],
+    "min_x_m": 0,
+    "max_y_m": 6.7,
+    "image_y_axis": "down",
+    "metric_y_axis": "up"
+  },
+  "chinese_font": "NotoSansCJKsc-Regular.otf",
+  "english_label_fallback": false,
+  "rooms": [
+    {
+      "room_id": "living",
+      "room_type": "living_room",
+      "bounds_m": [
+        0,
+        0,
+        5.1,
+        3.2
+      ],
+      "bounds_px": [
+        100,
+        355.5,
+        472.29999999999995,
+        589.1
+      ],
+      "label": "客厅",
+      "area_m2": 16.32,
+      "area_text": "16.3 m²"
+    },
+    {
+      "room_id": "kitchen",
+      "room_type": "kitchen",
+      "bounds_m": [
+        5.1,
+        0,
+        9.4,
+        3.2
+      ],
+      "bounds_px": [
+        472.29999999999995,
+        355.5,
+        786.2,
+        589.1
+      ],
+      "label": "厨房",
+      "area_m2": 13.760000000000003,
+      "area_text": "13.8 m²"
+    },
+    {
+      "room_id": "master",
+      "room_type": "master_bedroom",
+      "bounds_m": [
+        0,
+        3.2,
+        4.0,
+        6.7
+      ],
+      "bounds_px": [
+        100,
+        100.0,
+        392.0,
+        355.5
+      ],
+      "label": "主卧",
+      "area_m2": 14.0,
+      "area_text": "14.0 m²"
+    },
+    {
+      "room_id": "study",
+      "room_type": "study",
+      "bounds_m": [
+        4.0,
+        3.2,
+        6.8,
+        6.7
+      ],
+      "bounds_px": [
+        392.0,
+        100.0,
+        596.4,
+        355.5
+      ],
+      "label": "书房",
+      "area_m2": 9.799999999999999,
+      "area_text": "9.8 m²"
+    },
+    {
+      "room_id": "bath",
+      "room_type": "bathroom",
+      "bounds_m": [
+        6.8,
+        3.2,
+        9.4,
+        6.7
+      ],
+      "bounds_px": [
+        596.4,
+        100.0,
+        786.2,
+        355.5
+      ],
+      "label": "卫生间",
+      "area_m2": 9.100000000000001,
+      "area_text": "9.1 m²"
+    }
+  ],
+  "dimension_labels": [
+    {
+      "text": "9400 mm",
+      "line_px": [
+        [
+          100,
+          55.0
+        ],
+        [
+          786.2,
+          55.0
+        ]
+      ],
+      "length_m": 9.4
+    },
+    {
+      "text": "9400 mm",
+      "line_px": [
+        [
+          100,
+          634.1
+        ],
+        [
+          786.2,
+          634.1
+        ]
+      ],
+      "length_m": 9.4
+    },
+    {
+      "text": "6700 mm",
+      "line_px": [
+        [
+          45,
+          100.0
+        ],
+        [
+          45,
+          589.1
+        ]
+      ],
+      "length_m": 6.7
+    },
+    {
+      "text": "6700 mm",
+      "line_px": [
+        [
+          841.2,
+          100.0
+        ],
+        [
+          841.2,
+          589.1
+        ]
+      ],
+      "length_m": 6.7
+    }
+  ],
+  "opening_symbol_counts": {
+    "doors": 4,
+    "windows": 3
+  }
+}

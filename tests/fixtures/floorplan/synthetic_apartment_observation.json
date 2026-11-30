@@ -1,0 +1,124 @@
+{
+  "provenance": {
+    "kind": "synthetic_hand_authored_observation",
+    "description": "Simulated visual observation of the original drawing; not a model response.",
+    "source": "examples/floorplan/synthetic_apartment.json"
+  },
+  "rooms": [
+    {
+      "label": "客厅",
+      "room_type": "living_room",
+      "bbox_1000": [
+        112.74,
+        515.217,
+        532.469,
+        853.768
+      ],
+      "confidence": 1.0,
+      "area_text": "16.3 m²"
+    },
+    {
+      "label": "厨房",
+      "room_type": "kitchen",
+      "bbox_1000": [
+        532.469,
+        515.217,
+        886.359,
+        853.768
+      ],
+      "confidence": 1.0,
+      "area_text": "13.8 m²"
+    },
+    {
+      "label": "主卧",
+      "room_type": "bedroom",
+      "bbox_1000": [
+        112.74,
+        144.928,
+        441.939,
+        515.217
+      ],
+      "confidence": 1.0,
+      "area_text": "14.0 m²"
+    },
+    {
+      "label": "书房",
+      "room_type": "study",
+      "bbox_1000": [
+        441.939,
+        144.928,
+        672.379,
+        515.217
+      ],
+      "confidence": 1.0,
+      "area_text": "9.8 m²"
+    },
+    {
+      "label": "卫生间",
+      "room_type": "bathroom",
+      "bbox_1000": [
+        672.379,
+        144.928,
+        886.359,
+        515.217
+      ],
+      "confidence": 1.0,
+      "area_text": "9.1 m²"
+    }
+  ],
+  "doors": [],
+  "windows": [],
+  "dimension_labels": [
+    {
+      "text": "9400 mm",
+      "line_1000": [
+        [
+          330,
+          70,
+          660,
+          90
+        ]
+      ],
+      "confidence": 1.0
+    },
+    {
+      "text": "6700 mm",
+      "line_1000": [
+        [
+          30,
+          450,
+          70,
+          470
+        ]
+      ],
+      "confidence": 1.0
+    },
+    {
+      "text": "6700 mm",
+      "line_1000": [
+        [
+          930,
+          450,
+          970,
+          470
+        ]
+      ],
+      "confidence": 1.0
+    },
+    {
+      "text": "9400 mm",
+      "line_1000": [
+        [
+          330,
+          910,
+          660,
+          930
+        ]
+      ],
+      "confidence": 1.0
+    }
+  ],
+  "notes": [
+    "Original synthetic drawing with simulated room/text observations."
+  ]
+}

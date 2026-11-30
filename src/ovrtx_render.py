@@ -1,0 +1,905 @@
+"""Whole-home OVRTX PathTracing renderer for RoboHome scenes.
+
+Builds a USD stage with full OmniPBR/OmniGlass materials, closed ceilings,
+window-top sky portals, per-room area-scaled practical ceiling lights,
+albedo-adaptive physical exposure, ACES Filmic tonemapping, and OptiX
+denoising, then renders obstacle-cleared interior room views via `ovrtx`.
+
+Usage:
+  # Render directly from a saved RoboHome .blend + manifest:
+  python3 src/ovrtx_render.py --blend SCENE.blend --manifest composition_manifest.runtime.json --out OUT_DIR
+
+  # Or render from a pre-exported export_pbr_scene.py directory:
+  python3 src/ovrtx_render.py --export EXPORT_DIR --manifest composition_manifest.runtime.json --out OUT_DIR
+
+Hardware requirement: NVIDIA RT-Core GPU with `ovrtx`, `pxr`, `numpy`, and `PIL`.
+Select the GPU via `--gpu` / `RHG_OVRTX_GPU` (active_cuda_gpus); avoid setting CUDA_VISIBLE_DEVICES.
+"""
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+import math
+import os
+import subprocess
+import tempfile
+import time
+from pathlib import Path
+
+os.environ.setdefault('NVIDIA_OMNIVERSE_PRODUCT_TELEMETRY_DISABLED', '1')
+os.environ.setdefault('VK_ICD_FILENAMES', '/usr/share/vulkan/icd.d/nvidia_icd.json')
+
+import numpy as np
+
+
+ROOM_TYPE_ALIASES = {
+    'living': 'living_room',
+    'living_room': 'living_room',
+    'kitchen': 'kitchen',
+    'dining': 'dining_room',
+    'dining_room': 'dining_room',
+    'master': 'master_bedroom',
+    'master_bedroom': 'master_bedroom',
+    'bedroom': 'bedroom',
+    'second_bedroom': 'bedroom',
+    'guest_bedroom': 'bedroom',
+    'bath': 'bathroom',
+    'bathroom': 'bathroom',
+    'balcony': 'balcony',
+    'hallway': 'hallway',
+}
+
+PRIMARY_ROOM_VIEWS = (
+    ('living_room', 'room_living'),
+    ('kitchen', 'room_kitchen'),
+    ('dining_room', 'room_dining'),
+    ('master_bedroom', 'room_master'),
+)
+
+
+def load_export_json(export_dir: Path) -> dict:
+    for name in ('export.json', 'export_pbr.json'):
+        candidate = export_dir / name
+        if candidate.is_file():
+            return json.loads(candidate.read_text(encoding='utf-8'))
+    raise FileNotFoundError(f'No export.json or export_pbr.json in {export_dir}')
+
+
+def normalize_rooms(manifest: dict | None) -> list[dict]:
+    """Extract normalized room dicts from RoboHome or HomeParty scene manifests.
+
+    Supports:
+      - RoboHome `composition_manifest.runtime.json` (`floor_plan.rooms`: room_id/room_type/bounds_m)
+      - RoboHome `SceneManifest.v16.json` (`rooms` or `floor_plan.rooms`)
+      - HomeParty `home.json` (`rooms`: name/type/bounds/area_m2/free_spots)
+    """
+    if not isinstance(manifest, dict):
+        return []
+    raw_rooms = None
+    floor_plan = manifest.get('floor_plan')
+    if isinstance(floor_plan, dict) and isinstance(floor_plan.get('rooms'), list):
+        raw_rooms = floor_plan['rooms']
+    elif isinstance(manifest.get('rooms'), list):
+        raw_rooms = manifest['rooms']
+    if not raw_rooms:
+        return []
+
+    out = []
+    for idx, r in enumerate(raw_rooms):
+        if not isinstance(r, dict):
+            continue
+        bounds = r.get('bounds_m') or r.get('bounds')
+        if not isinstance(bounds, (list, tuple)) or len(bounds) != 4:
+            continue
+        x0, y0, x1, y1 = [float(v) for v in bounds]
+        if x1 <= x0 or y1 <= y0:
+            continue
+        raw_type = str(r.get('room_type') or r.get('type') or '').strip().lower()
+        rtype = ROOM_TYPE_ALIASES.get(raw_type, raw_type or 'room')
+        rid = str(r.get('room_id') or r.get('name') or f'{rtype}_{idx}')
+        area = float(r.get('area_m2') or ((x1 - x0) * (y1 - y0)))
+        out.append(
+            dict(
+                room_id=rid,
+                type=rtype,
+                bounds=[x0, y0, x1, y1],
+                area_m2=area,
+                free_spots=list(r.get('free_spots') or []),
+            )
+        )
+    return out
+
+
+def _ensure_png(tex_dir: Path, png_cache: Path, filename: str | None) -> Path | None:
+    if not filename:
+        return None
+    direct = tex_dir / filename
+    if direct.exists():
+        return direct.resolve()
+    cached = png_cache / filename
+    if cached.exists():
+        return cached.resolve()
+    npy = tex_dir / (Path(filename).stem + '.npy')
+    if npy.exists():
+        from PIL import Image
+
+        png_cache.mkdir(parents=True, exist_ok=True)
+        arr = np.load(npy)
+        Image.fromarray(arr).save(cached)
+        return cached.resolve()
+    return None
+
+
+def read_obj(path: Path):
+    v, vt, vn, f = [], [], [], []
+    with path.open('r', encoding='utf-8') as fh:
+        for line in fh:
+            if line.startswith('v '):
+                v.append(line[2:])
+            elif line.startswith('vt '):
+                vt.append(line[3:])
+            elif line.startswith('vn '):
+                vn.append(line[3:])
+            elif line.startswith('f '):
+                parts = line[2:].strip().split()
+                if len(parts) >= 3:
+                    f.append([int(p.split('/')[0]) - 1 for p in parts[:3]])
+    verts = np.loadtxt(v, ndmin=2, dtype=np.float32) if v else np.zeros((0, 3), np.float32)
+    uvs = np.loadtxt(vt, ndmin=2, dtype=np.float32) if vt else None
+    norms = np.loadtxt(vn, ndmin=2, dtype=np.float32) if vn else None
+    faces = np.asarray(f, dtype=np.int32)
+    return verts, uvs, norms, faces
+
+
+def estimate_house_albedo_luma(export_json: dict) -> float:
+    """Triangle-weighted surface luminance of floors & walls for cross-house adaptive exposure."""
+    num, den = 0.0, 0.0
+    for part in export_json.get('parts', []):
+        cols = set(part.get('collections') or [])
+        if not (cols & {'01_Floors', '02_Walls_Lower'}):
+            continue
+        weight = float(max(part.get('triangles', 1), 1))
+        m = part.get('material') or {}
+        rgb = m.get('texture_mean') or m.get('rgba') or [0.5, 0.5, 0.5]
+        luma = 0.299 * float(rgb[0]) + 0.587 * float(rgb[1]) + 0.114 * float(rgb[2])
+        luma = max(0.08, min(0.92, luma))
+        num += weight * luma
+        den += weight
+    return (num / den) if den > 0 else 0.45
+
+
+def adaptive_iso_for_house(export_json: dict, base_iso: float = 280.0, target_albedo: float = 0.52) -> tuple[float, float]:
+    """Map house wall/floor albedo to a bounded physical camera ISO so bright and dark homes stay well-exposed."""
+    albedo = estimate_house_albedo_luma(export_json)
+    iso = base_iso * ((target_albedo / max(albedo, 0.15)) ** 0.75)
+    return float(np.clip(iso, 190.0, 420.0)), round(albedo, 3)
+
+
+def _point_clear(px: float, py: float, pz: float, blockers: list, pad: float = 0.22) -> bool:
+    for lo, hi in blockers:
+        if lo[2] <= pz <= hi[2] + 0.15:
+            if (lo[0] - pad) <= px <= (hi[0] + pad) and (lo[1] - pad) <= py <= (hi[1] + pad):
+                return False
+    return True
+
+
+def _segment_hits_blocker(p0, p1, blockers: list, z_eval: float = 1.35):
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    best = None
+    for lo, hi in blockers:
+        if hi[2] < 0.95 or lo[2] > z_eval + 0.25:
+            continue
+        tmin, tmax = 0.0, 1.0
+        for axis, (o, d) in enumerate(((p0[0], dx), (p0[1], dy))):
+            if abs(d) < 1e-8:
+                if o < lo[axis] or o > hi[axis]:
+                    tmin = 2.0
+                    break
+            else:
+                t1 = (lo[axis] - o) / d
+                t2 = (hi[axis] - o) / d
+                if t1 > t2:
+                    t1, t2 = t2, t1
+                tmin = max(tmin, t1)
+                tmax = min(tmax, t2)
+                if tmin > tmax:
+                    break
+        if tmin <= tmax and 0.05 < tmin < 0.92:
+            if best is None or tmin < best:
+                best = tmin
+    return best
+
+
+def collect_tall_blockers(export_json: dict) -> list[tuple[list[float], list[float]]]:
+    """Bounding boxes of walls, doors, and tall furniture (>0.95 m) used to avoid blocked interior camera poses."""
+    blockers = []
+    for part in export_json.get('parts', []):
+        cols = set(part.get('collections') or [])
+        if '01_Floors' in cols or '07_Ceiling_TopPlate' in cols:
+            continue
+        lo, hi = part['lo'], part['hi']
+        if hi[2] > 0.95 and lo[2] < 2.2:
+            blockers.append((lo, hi))
+    return blockers
+
+
+def pick_best_room_camera(room: dict, blockers: list, z_eye: float = 1.48) -> tuple[list[float], list[float]]:
+    """Select a clear corner/perimeter camera inside room bounds with unobstructed line-of-sight to room center."""
+    x0, y0, x1, y1 = [float(v) for v in room['bounds']]
+    cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+    margin = min(0.42, 0.2 * min(abs(x1 - x0), abs(y1 - y0)))
+    cands = [(float(sp[0]), float(sp[1])) for sp in (room.get('free_spots') or [])]
+    xs = np.linspace(x0 + margin, x1 - margin, 5)
+    ys = np.linspace(y0 + margin, y1 - margin, 5)
+    for xv in xs:
+        for yv in ys:
+            if xv in (xs[0], xs[-1]) or yv in (ys[0], ys[-1]):
+                cands.append((float(xv), float(yv)))
+
+    best = None
+    for px, py in cands:
+        dist = math.hypot(px - cx, py - cy)
+        if dist < 0.55:
+            continue
+        if not _point_clear(px, py, z_eye, blockers, pad=0.25):
+            continue
+        hit = _segment_hits_blocker((px, py), (cx, cy), blockers, z_eval=z_eye)
+        score = (0.0 if hit is not None else 100.0) + min(dist, 4.2) - (0.0 if hit is None else (1.0 - hit) * 10.0)
+        if best is None or score > best[0]:
+            best = (score, px, py)
+
+    if best is None:
+        px, py = x0 + margin, y0 + margin
+        if math.hypot(px - cx, py - cy) < 0.2:
+            px = x1 - margin
+        return [px, py, z_eye], [cx, cy, 0.92]
+    _, px, py = best
+    return [px, py, z_eye], [cx, cy, 0.92]
+
+
+def default_room_cameras(
+    manifest: dict | None,
+    export_json: dict,
+    *,
+    width: int = 1280,
+    height: int = 720,
+    all_rooms: bool = False,
+    views: list[str] | None = None,
+) -> list[dict]:
+    """Generate obstacle-cleared interior architectural cameras for a RoboHome scene."""
+    rooms = normalize_rooms(manifest)
+    blockers = collect_tall_blockers(export_json)
+    cams = []
+
+    if rooms and not all_rooms:
+        by_type: dict[str, list[dict]] = {}
+        for r in rooms:
+            by_type.setdefault(r['type'], []).append(r)
+        for rtype, tag in PRIMARY_ROOM_VIEWS:
+            rlist = by_type.get(rtype)
+            if not rlist:
+                continue
+            r = max(rlist, key=lambda x: x.get('area_m2', 0.0))
+            pos, tgt = pick_best_room_camera(r, blockers, z_eye=1.48)
+            cams.append(dict(name=tag, room_id=r['room_id'], pos=pos, target=tgt, fovy=58.0, width=width, height=height, znear=0.02))
+
+    if rooms and (all_rooms or not cams):
+        used = set()
+        for r in rooms:
+            safe = ''.join(ch if ch.isalnum() or ch == '_' else '_' for ch in r['room_id'])
+            name = f'room_{safe}'
+            if name in used:
+                name = f'{name}_{len(used)}'
+            used.add(name)
+            pos, tgt = pick_best_room_camera(r, blockers, z_eye=1.48)
+            cams.append(dict(name=name, room_id=r['room_id'], pos=pos, target=tgt, fovy=58.0, width=width, height=height, znear=0.02))
+
+    if not cams:
+        # Fallback when no manifest is provided: derive a whole-house interior diagonal view from mesh bounds.
+        parts = export_json.get('parts') or []
+        if parts:
+            lo = np.min([p['lo'] for p in parts], axis=0)
+            hi = np.max([p['hi'] for p in parts], axis=0)
+            fake_room = dict(room_id='house', type='living_room', bounds=[float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1])])
+            pos, tgt = pick_best_room_camera(fake_room, blockers, z_eye=1.48)
+            cams.append(dict(name='room_house', room_id='house', pos=pos, target=tgt, fovy=58.0, width=width, height=height, znear=0.02))
+
+    if views:
+        by_name = {c['name']: c for c in cams}
+        missing = [v for v in views if v not in by_name]
+        if missing:
+            raise ValueError(f'Unknown OVRTX views {missing}; available: {sorted(by_name)}')
+        cams = [by_name[v] for v in views]
+    return cams
+
+
+def _build_material_baseline(stage, cache, m, tex_dir: Path, png_cache: Path):
+    from pxr import Gf, Sdf, UsdShade
+
+    key = ('base', json.dumps([m.get('rgba'), m.get('texture'), m.get('transmission'), m.get('roughness'), m.get('metallic')]))
+    if key in cache:
+        return cache[key]
+    path = f'/World/Looks/m{len(cache):03d}'
+    mat = UsdShade.Material.Define(stage, path)
+    sh = UsdShade.Shader.Define(stage, path + '/surface')
+    sh.CreateIdAttr('UsdPreviewSurface')
+    sh.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(float(m.get('roughness', 0.6)))
+    sh.CreateInput('metallic', Sdf.ValueTypeNames.Float).Set(float(m.get('metallic', 0.0)))
+    glass = float(m.get('transmission', 0.0)) > 0.5
+    tex_path = _ensure_png(tex_dir, png_cache, m.get('texture'))
+    if glass:
+        sh.CreateInput('opacity', Sdf.ValueTypeNames.Float).Set(0.2)
+        sh.CreateInput('ior', Sdf.ValueTypeNames.Float).Set(1.45)
+        sh.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(0.8, 0.9, 0.95))
+    elif tex_path is not None:
+        st = UsdShade.Shader.Define(stage, path + '/st')
+        st.CreateIdAttr('UsdPrimvarReader_float2')
+        st.CreateInput('varname', Sdf.ValueTypeNames.Token).Set('st')
+        tx = UsdShade.Shader.Define(stage, path + '/diffuse')
+        tx.CreateIdAttr('UsdUVTexture')
+        tx.CreateInput('file', Sdf.ValueTypeNames.Asset).Set(str(tex_path))
+        tx.CreateInput('sourceColorSpace', Sdf.ValueTypeNames.Token).Set('sRGB')
+        tx.CreateInput('wrapS', Sdf.ValueTypeNames.Token).Set('repeat')
+        tx.CreateInput('wrapT', Sdf.ValueTypeNames.Token).Set('repeat')
+        tx.CreateInput('st', Sdf.ValueTypeNames.Float2).ConnectToSource(st.ConnectableAPI(), 'result')
+        tx.CreateOutput('rgb', Sdf.ValueTypeNames.Float3)
+        sh.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).ConnectToSource(tx.ConnectableAPI(), 'rgb')
+    else:
+        rgba = m.get('rgba', [0.7, 0.7, 0.7, 1.0])
+        sh.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(float(rgba[0]), float(rgba[1]), float(rgba[2])))
+    mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), 'surface')
+    cache[key] = mat
+    return mat
+
+
+def _build_material_omnipbr(stage, cache, m, tex_dir: Path, png_cache: Path, glass_kind: str = 'none', name_prefix: str = 'm'):
+    from pxr import Gf, Sdf, UsdShade
+
+    key = ('pbr', name_prefix, glass_kind, json.dumps([
+        m.get('rgba'), m.get('texture'), m.get('roughness_texture'), m.get('normal_texture'),
+        m.get('metallic_texture'), m.get('transmission'), m.get('roughness'), m.get('metallic'),
+        m.get('emission'), m.get('emission_strength'), m.get('normal_strength'),
+    ]))
+    if key in cache:
+        return cache[key]
+    path = f'/World/Looks/{name_prefix}{len(cache):03d}'
+    mat = UsdShade.Material.Define(stage, path)
+    sh = UsdShade.Shader.Define(stage, path + '/Shader')
+    use_glass = glass_kind in ('window', 'furniture')
+    sh.SetSourceAsset(Sdf.AssetPath('OmniGlass.mdl' if use_glass else 'OmniPBR.mdl'), 'mdl')
+    sh.SetSourceAssetSubIdentifier('OmniGlass' if use_glass else 'OmniPBR', 'mdl')
+    sh.CreateImplementationSourceAttr(UsdShade.Tokens.sourceAsset)
+
+    if glass_kind == 'window':
+        sh.CreateInput('thin_walled', Sdf.ValueTypeNames.Bool).Set(True)
+        sh.CreateInput('glass_ior', Sdf.ValueTypeNames.Float).Set(1.49)
+        sh.CreateInput('glass_color', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(0.96, 0.99, 1.0))
+        sh.CreateInput('frosting_roughness', Sdf.ValueTypeNames.Float).Set(0.01)
+    elif glass_kind == 'furniture':
+        sh.CreateInput('thin_walled', Sdf.ValueTypeNames.Bool).Set(False)
+        sh.CreateInput('glass_ior', Sdf.ValueTypeNames.Float).Set(1.52)
+        sh.CreateInput('glass_color', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(0.84, 0.92, 0.90))
+        sh.CreateInput('frosting_roughness', Sdf.ValueTypeNames.Float).Set(0.05)
+        sh.CreateInput('depth', Sdf.ValueTypeNames.Float).Set(0.015)
+    else:
+        rgba = m.get('rgba', [0.7, 0.7, 0.7, 1.0])
+        diff_tex = _ensure_png(tex_dir, png_cache, m.get('texture'))
+        if diff_tex is not None:
+            inp = sh.CreateInput('diffuse_texture', Sdf.ValueTypeNames.Asset)
+            inp.Set(str(diff_tex))
+            inp.GetAttr().SetColorSpace('sRGB')
+            sh.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(1.0, 1.0, 1.0))
+        else:
+            sh.CreateInput('diffuse_color_constant', Sdf.ValueTypeNames.Color3f).Set(
+                Gf.Vec3f(float(rgba[0]), float(rgba[1]), float(rgba[2]))
+            )
+
+        rough_val = float(m.get('roughness', 0.55))
+        mname_low = (m.get('name') or '').lower()
+        r_tex = _ensure_png(tex_dir, png_cache, m.get('roughness_texture'))
+        if float(m.get('metallic', 0.0)) < 0.1 and r_tex is None:
+            if any(k in mname_low for k in ('fabric', 'cloth', 'bed', 'sofa', 'rug', 'carpet', 'curtain', 'plaster', 'wall', 'ceiling', 'stucco')):
+                rough_val = max(rough_val, 0.72)
+            elif rough_val < 0.28:
+                rough_val = 0.38
+        sh.CreateInput('reflection_roughness_constant', Sdf.ValueTypeNames.Float).Set(rough_val)
+        if r_tex is not None:
+            rinp = sh.CreateInput('reflectionroughness_texture', Sdf.ValueTypeNames.Asset)
+            rinp.Set(str(r_tex))
+            rinp.GetAttr().SetColorSpace('raw')
+            sh.CreateInput('reflection_roughness_texture_influence', Sdf.ValueTypeNames.Float).Set(1.0)
+        else:
+            sh.CreateInput('reflection_roughness_texture_influence', Sdf.ValueTypeNames.Float).Set(0.0)
+
+        metal_val = float(m.get('metallic', 0.0))
+        sh.CreateInput('metallic_constant', Sdf.ValueTypeNames.Float).Set(metal_val)
+        m_tex = _ensure_png(tex_dir, png_cache, m.get('metallic_texture'))
+        if m_tex is not None:
+            minp = sh.CreateInput('metallic_texture', Sdf.ValueTypeNames.Asset)
+            minp.Set(str(m_tex))
+            minp.GetAttr().SetColorSpace('raw')
+            sh.CreateInput('metallic_texture_influence', Sdf.ValueTypeNames.Float).Set(1.0)
+
+        n_tex = _ensure_png(tex_dir, png_cache, m.get('normal_texture'))
+        if n_tex is not None:
+            ninp = sh.CreateInput('normalmap_texture', Sdf.ValueTypeNames.Asset)
+            ninp.Set(str(n_tex))
+            ninp.GetAttr().SetColorSpace('raw')
+            sh.CreateInput('bump_factor', Sdf.ValueTypeNames.Float).Set(float(min(m.get('normal_strength', 1.0), 1.2)))
+            sh.CreateInput('flip_tangent_v', Sdf.ValueTypeNames.Bool).Set(False)
+
+        emit_s = float(m.get('emission_strength', 0.0))
+        if emit_s > 0.01:
+            ec = m.get('emission', [1.0, 0.95, 0.85])
+            sh.CreateInput('enable_emission', Sdf.ValueTypeNames.Bool).Set(True)
+            sh.CreateInput('emissive_color', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(float(ec[0]), float(ec[1]), float(ec[2])))
+            sh.CreateInput('emissive_intensity', Sdf.ValueTypeNames.Float).Set(float(min(emit_s * 400.0, 1500.0)))
+
+    mat.CreateSurfaceOutput('mdl').ConnectToSource(sh.ConnectableAPI(), 'out')
+    mat.CreateDisplacementOutput('mdl').ConnectToSource(sh.ConnectableAPI(), 'out')
+    mat.CreateVolumeOutput('mdl').ConnectToSource(sh.ConnectableAPI(), 'out')
+    cache[key] = mat
+    return mat
+
+
+def _basis_transform(direction, pos=(0.0, 0.0, 0.0)):
+    from pxr import Gf
+
+    d = np.asarray(direction, float)
+    d /= max(np.linalg.norm(d), 1e-6)
+    z_axis = -d
+    up = np.array([0.0, 0.0, 1.0]) if abs(z_axis[2]) < 0.95 else np.array([1.0, 0.0, 0.0])
+    x_axis = np.cross(up, z_axis)
+    x_axis /= np.linalg.norm(x_axis)
+    y_axis = np.cross(z_axis, x_axis)
+    return Gf.Matrix4d(
+        x_axis[0], x_axis[1], x_axis[2], 0.0,
+        y_axis[0], y_axis[1], y_axis[2], 0.0,
+        z_axis[0], z_axis[1], z_axis[2], 0.0,
+        float(pos[0]), float(pos[1]), float(pos[2]), 1.0,
+    )
+
+
+def _apply_rtx_settings(prim, *, mode: str, spp: int, opt_pbr: bool) -> None:
+    from pxr import Sdf
+
+    prim.SetMetadata('apiSchemas', Sdf.TokenListOp.CreateExplicit([
+        'OmniRtxSettingsCommonAPI_1',
+        'OmniRtxSettingsPtAPI_1',
+        'OmniRtxSettingsRtAPI_1',
+        'OmniRtxPostTonemapAPI_1',
+    ]))
+    prim.CreateAttribute('omni:rtx:rendermode', Sdf.ValueTypeNames.Token).Set(mode)
+    prim.CreateAttribute('omni:rtx:pt:samplesPerPixel', Sdf.ValueTypeNames.UInt).Set(int(spp))
+    prim.CreateAttribute('omni:rtx:pt:denoising:enabled', Sdf.ValueTypeNames.Bool).Set(bool(opt_pbr))
+    prim.CreateAttribute('omni:rtx:pt:limits:maxBounces', Sdf.ValueTypeNames.UInt).Set(8 if opt_pbr else 5)
+    prim.CreateAttribute('omni:rtx:pt:limits:extraSpecularAndTransmissiveBounces', Sdf.ValueTypeNames.UInt).Set(6 if opt_pbr else 2)
+    prim.CreateAttribute('omni:rtx:post:tonemap:operator', Sdf.ValueTypeNames.Token).Set(
+        'acesApproximation' if opt_pbr else 'linear'
+    )
+
+
+def _apply_camera_exposure(cam_prim, *, iso: float, fstop: float, shutter: float) -> None:
+    from pxr import Sdf
+
+    cam_prim.SetMetadata('apiSchemas', Sdf.TokenListOp.CreateExplicit([
+        'OmniRtxCameraAutoExposureAPI_1',
+        'OmniRtxCameraExposureAPI_1',
+    ]))
+    cam_prim.CreateAttribute('omni:rtx:autoExposure:enabled', Sdf.ValueTypeNames.Bool).Set(False)
+    cam_prim.CreateAttribute('exposure:iso', Sdf.ValueTypeNames.Float).Set(float(iso))
+    cam_prim.CreateAttribute('exposure:fStop', Sdf.ValueTypeNames.Float).Set(float(fstop))
+    cam_prim.CreateAttribute('exposure:time', Sdf.ValueTypeNames.Float).Set(float(shutter))
+
+
+def build_wholehome_stage(
+    export_dir: Path,
+    manifest_path: Path | None,
+    out_usd: Path,
+    *,
+    cameras: list[dict] | None = None,
+    preset: str = 'opt_pbr',
+    mode: str = 'PathTracing',
+    spp: int = 64,
+    iso: float = 280.0,
+    fstop: float = 2.8,
+    shutter: float = 1.0 / 60.0,
+    auto_iso: bool = True,
+    include_ceiling: bool = True,
+    hdri_path: str | Path | None = None,
+    hidden_entities: set[str] | None = None,
+):
+    """Build a USD stage for a whole RoboHome scene with OmniPBR/OmniGlass materials and physical lighting."""
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdRender, UsdShade, Vt
+
+    E = load_export_json(export_dir)
+    manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8')) if manifest_path and Path(manifest_path).is_file() else {}
+    rooms = normalize_rooms(manifest)
+    tex_dir = export_dir / 'textures'
+    mesh_dir = export_dir / 'meshes'
+    png_cache = out_usd.parent / '_png_textures'
+    opt_pbr = preset == 'opt_pbr'
+    hidden = set(hidden_entities or ())
+
+    eff_iso = float(iso)
+    house_albedo = estimate_house_albedo_luma(E)
+    if opt_pbr and auto_iso:
+        eff_iso, house_albedo = adaptive_iso_for_house(E, base_iso=iso)
+
+    out_usd.parent.mkdir(parents=True, exist_ok=True)
+    stage = Usd.Stage.CreateNew(str(out_usd))
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.0)
+    world = UsdGeom.Xform.Define(stage, '/World')
+    stage.SetDefaultPrim(world.GetPrim())
+    UsdGeom.Scope.Define(stage, '/World/Looks')
+    UsdGeom.Xform.Define(stage, '/World/Home')
+
+    mat_cache: dict = {}
+    n_mesh = 0
+    for i, part in enumerate(E.get('parts', [])):
+        cols = set(part.get('collections') or [])
+        if (not include_ceiling or not opt_pbr) and '07_Ceiling_TopPlate' in cols:
+            continue
+        if part.get('entity') in hidden:
+            continue
+        m = part['material']
+        V, VT, VN, F = read_obj(mesh_dir / part['file'])
+        if len(V) == 0 or len(F) == 0:
+            continue
+        is_win_glass = '06_Windows' in cols and (
+            float(m.get('transmission', 0.0)) > 0.5
+            or 'glass' in (part.get('object', '').lower() + ' ' + (m.get('name') or '').lower())
+        )
+        is_furn_glass = (not is_win_glass) and float(m.get('transmission', 0.0)) > 0.5
+        glass_kind = 'window' if is_win_glass else ('furniture' if is_furn_glass else 'none')
+        if opt_pbr:
+            mat = _build_material_omnipbr(stage, mat_cache, m, tex_dir, png_cache, glass_kind=glass_kind)
+        else:
+            mat = _build_material_baseline(stage, mat_cache, m, tex_dir, png_cache)
+
+        mp = UsdGeom.Mesh.Define(stage, f'/World/Home/p{i:04d}')
+        mp.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(V, np.float32)))
+        mp.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(F), 3, np.int32)))
+        mp.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(np.ascontiguousarray(F, np.int32).reshape(-1)))
+        mp.CreateSubdivisionSchemeAttr('none')
+        mp.CreateDoubleSidedAttr(True)
+        if VN is not None and len(VN) == len(V):
+            mp.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(VN, np.float32)))
+            mp.SetNormalsInterpolation('vertex')
+        if VT is not None and len(VT) == len(V):
+            UsdGeom.PrimvarsAPI(mp).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'vertex').Set(
+                Vt.Vec2fArray.FromNumpy(np.ascontiguousarray(VT, np.float32))
+            )
+        UsdShade.MaterialBindingAPI.Apply(mp.GetPrim()).Bind(mat)
+        if opt_pbr and is_win_glass:
+            UsdGeom.PrimvarsAPI(mp).CreatePrimvar('doNotCastShadows', Sdf.ValueTypeNames.Bool).Set(True)
+        n_mesh += 1
+
+    UsdGeom.Xform.Define(stage, '/World/Home/Lights')
+    env_hdri = os.environ.get('RHG_OVRTX_HDRI')
+    hdri = Path(hdri_path) if hdri_path else (Path(env_hdri) if env_hdri else None)
+
+    if not opt_pbr:
+        dome = UsdLux.DomeLight.Define(stage, '/World/Lights/sky')
+        dome.CreateIntensityAttr(1000.0)
+        dome.CreateColorAttr(Gf.Vec3f(0.93, 0.96, 1.0))
+        sun = UsdLux.DistantLight.Define(stage, '/World/Home/Lights/sun')
+        sun.CreateIntensityAttr(900.0)
+        sun.CreateAngleAttr(2.0)
+        UsdGeom.Xformable(sun).AddRotateXYZOp().Set(Gf.Vec3f(38.0, 18.0, 25.0))
+        for idx, l in enumerate(x for x in E.get('lights', []) if 'softbox' in x['name']):
+            rl = UsdLux.RectLight.Define(stage, f'/World/Home/Lights/softbox{idx:02d}')
+            rl.CreateWidthAttr(1.2)
+            rl.CreateHeightAttr(1.2)
+            rl.CreateIntensityAttr(5000.0)
+            rl.CreateColorAttr(Gf.Vec3f(1.0, 0.96, 0.9))
+            UsdGeom.Xformable(rl).AddTranslateOp().Set(Gf.Vec3d(float(l['pos'][0]), float(l['pos'][1]), 2.88))
+    else:
+        dome = UsdLux.DomeLight.Define(stage, '/World/Lights/sky')
+        if hdri is not None and hdri.is_file():
+            dome.CreateTextureFileAttr(Sdf.AssetPath(str(hdri.resolve())))
+            dome.CreateTextureFormatAttr(UsdLux.Tokens.latlong)
+            dome.CreateIntensityAttr(520.0)
+        else:
+            dome.CreateIntensityAttr(300.0)
+            dome.CreateColorAttr(Gf.Vec3f(0.88, 0.94, 1.0))
+
+        sun = UsdLux.DistantLight.Define(stage, '/World/Home/Lights/sun')
+        sun.CreateIntensityAttr(920.0)
+        sun.CreateAngleAttr(2.5)
+        sun.CreateEnableColorTemperatureAttr(True)
+        sun.CreateColorTemperatureAttr(5600.0)
+        sun_l = next((x for x in E.get('lights', []) if x.get('type') == 'SUN'), None)
+        if sun_l and sun_l.get('dir'):
+            UsdGeom.Xformable(sun).AddTransformOp().Set(_basis_transform(sun_l['dir']))
+        else:
+            UsdGeom.Xformable(sun).AddRotateXYZOp().Set(Gf.Vec3f(42.0, 22.0, 30.0))
+
+        for idx, wl in enumerate(x for x in E.get('lights', []) if 'window' in x['name'].lower()):
+            rl = UsdLux.RectLight.Define(stage, f'/World/Home/Lights/win_portal_{idx:02d}')
+            rl.CreateWidthAttr(max(0.7, min(1.8, float(wl.get('size') or 1.2))))
+            rl.CreateHeightAttr(0.50)
+            rl.CreateIntensityAttr(1350.0)
+            rl.CreateEnableColorTemperatureAttr(True)
+            rl.CreateColorTemperatureAttr(6500.0)
+            rl.CreateNormalizeAttr(False)
+            rl.GetPrim().CreateAttribute('visibleInPrimaryRay', Sdf.ValueTypeNames.Bool).Set(False)
+            pos = np.asarray(wl['pos'], float)
+            ldir = np.asarray(wl.get('dir', [0, 0, -1]), float)
+            ldir /= max(np.linalg.norm(ldir), 1e-6)
+            top_pos = (pos[0] + 0.22 * ldir[0], pos[1] + 0.22 * ldir[1], 2.45)
+            aim = np.array([ldir[0] * 0.82, ldir[1] * 0.82, -0.57])
+            UsdGeom.Xformable(rl).AddTransformOp().Set(_basis_transform(aim, top_pos))
+
+        for ridx, r in enumerate(rooms):
+            x0, y0, x1, y1 = [float(v) for v in r['bounds']]
+            w_m, d_m = abs(x1 - x0), abs(y1 - y0)
+            area = w_m * d_m
+            rtype = r.get('type', '')
+            if max(w_m, d_m) > 5.5:
+                if w_m >= d_m:
+                    centers = [(x0 + 0.30 * w_m, 0.5 * (y0 + y1)), (x0 + 0.70 * w_m, 0.5 * (y0 + y1))]
+                else:
+                    centers = [(0.5 * (x0 + x1), y0 + 0.30 * d_m), (0.5 * (x0 + x1), y0 + 0.70 * d_m)]
+            else:
+                centers = [(0.5 * (x0 + x1), 0.5 * (y0 + y1))]
+            per_area = area / len(centers)
+            kelvin = 4800.0 if rtype in ('kitchen', 'bathroom') else 4200.0
+            radius = float(np.clip(math.sqrt(per_area) * 0.12, 0.22, 0.42))
+            intensity = float(np.clip(1500.0 + 95.0 * per_area, 1700.0, 3200.0))
+            for k, (lx, ly) in enumerate(centers):
+                dl = UsdLux.DiskLight.Define(stage, f'/World/Home/Lights/room_{ridx:02d}_{k}')
+                dl.CreateRadiusAttr(radius)
+                dl.CreateIntensityAttr(intensity)
+                dl.CreateEnableColorTemperatureAttr(True)
+                dl.CreateColorTemperatureAttr(kelvin)
+                dl.GetPrim().CreateAttribute('visibleInPrimaryRay', Sdf.ValueTypeNames.Bool).Set(False)
+                UsdGeom.Xformable(dl).AddTranslateOp().Set(Gf.Vec3d(lx, ly, 2.92))
+
+    rs = stage.DefinePrim('/Render/Settings', 'RenderSettings')
+    _apply_rtx_settings(rs, mode=mode, spp=spp, opt_pbr=opt_pbr)
+
+    cam_specs = cameras if cameras is not None else default_room_cameras(manifest, E)
+    products = {}
+    for idx, cc in enumerate(cam_specs):
+        cam_path = f"/World/Cameras/{cc['name']}"
+        cam = UsdGeom.Camera.Define(stage, cam_path)
+        pos = Gf.Vec3d(*cc['pos'])
+        tgt = Gf.Vec3d(*cc['target'])
+        up = Gf.Vec3d(*cc.get('up', (0, 0, 1)))
+        UsdGeom.Xformable(cam).AddTransformOp().Set(Gf.Matrix4d().SetLookAt(pos, tgt, up).GetInverse())
+        ha = 20.955
+        va = ha * cc['height'] / cc['width']
+        focal = float(va / 2.0 / math.tan(math.radians(cc['fovy']) / 2.0))
+        cam.CreateHorizontalApertureAttr(ha)
+        cam.CreateVerticalApertureAttr(va)
+        cam.CreateFocalLengthAttr(focal)
+        cam.CreateClippingRangeAttr(Gf.Vec2f(float(cc.get('znear', 0.02)), float(cc.get('zfar', 100.0))))
+        if opt_pbr:
+            _apply_camera_exposure(cam.GetPrim(), iso=eff_iso, fstop=fstop, shutter=shutter)
+
+        var_path = f'/Render/Vars/LdrColor_{idx}'
+        rvar = UsdRender.Var.Define(stage, var_path)
+        rvar.CreateSourceNameAttr('LdrColor')
+        rvar.CreateDataTypeAttr('color4f')
+
+        prod_path = f'/Render/Products/Prod_{idx}'
+        rprod = UsdRender.Product.Define(stage, prod_path)
+        rprod.CreateResolutionAttr(Gf.Vec2i(int(cc['width']), int(cc['height'])))
+        rprod.CreateCameraRel().SetTargets([Sdf.Path(cam_path)])
+        rprod.CreateOrderedVarsRel().SetTargets([Sdf.Path(var_path)])
+        _apply_rtx_settings(rprod.GetPrim(), mode=mode, spp=spp, opt_pbr=opt_pbr)
+        products[prod_path] = (cc['name'], var_path, cc)
+
+    stage.GetRootLayer().Save()
+    del stage
+    meta = dict(
+        n_mesh=n_mesh,
+        n_mat=len(mat_cache),
+        n_cams=len(products),
+        n_rooms=len(rooms),
+        house_albedo=round(float(house_albedo), 3),
+        effective_iso=round(float(eff_iso), 1),
+        preset=preset,
+        mode=mode,
+        spp=spp,
+    )
+    return products, meta
+
+
+def render_stage_cameras(
+    renderer,
+    usd_path: Path,
+    products: dict,
+    *,
+    steps: int = 20,
+    batch_size: int = 4,
+) -> dict[str, tuple[np.ndarray, dict]]:
+    """Open `usd_path` in an existing ovrtx.Renderer and render all RenderProducts in VRAM-safe batches."""
+    import ovrtx
+
+    t_load0 = time.perf_counter()
+    renderer.open_usd(str(usd_path.resolve()))
+    t_load1 = time.perf_counter()
+
+    results: dict[str, tuple[np.ndarray, dict]] = {}
+    prod_items = list(products.items())
+    for bi in range(0, len(prod_items), max(1, batch_size)):
+        batch = prod_items[bi:bi + batch_size]
+        prod_set = {p for p, _ in batch}
+        if hasattr(renderer, 'clear_history'):
+            renderer.clear_history(prod_set)
+        last_out = None
+        for _ in range(steps):
+            last_out = renderer.step(prod_set, 1.0 / 30.0)
+            if all(bool(po.frames and po.frames[-1].converged) for po in last_out.values()):
+                break
+        for prod_path, (cname, var_path, _cc) in batch:
+            frame = last_out[prod_path].frames[-1]
+            rv = frame.render_vars[var_path]
+            if rv.status != ovrtx.EventStatus.COMPLETED:
+                raise RuntimeError(f'RenderVar failed for {cname}: {rv.error_message}')
+            with rv.map(device=ovrtx.Device.CPU) as mapped:
+                arr = np.from_dlpack(mapped).copy()
+            if arr.dtype != np.uint8:
+                arr = (np.clip(arr, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
+            if arr.ndim == 3 and arr.shape[-1] == 4:
+                arr = arr[:, :, :3]
+            luma = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
+            stats = dict(
+                camera=cname,
+                shape=list(arr.shape),
+                mean_luma=round(float(luma.mean()), 1),
+                p95_luma=round(float(np.percentile(luma, 95)), 1),
+                clip_hi_pct=round(float((luma >= 250).mean() * 100.0), 2),
+                clip_lo_pct=round(float((luma <= 5).mean() * 100.0), 2),
+                converged=bool(frame.converged),
+                load_s=round(t_load1 - t_load0, 2),
+            )
+            results[cname] = (arr, stats)
+        last_out = None
+    return results
+
+
+def export_blend_for_ovrtx(blend_path: Path, export_dir: Path, *, blender: str | Path, arch_max_tex: int = 2048, max_tex: int = 1024) -> Path:
+    """Invoke Blender in background mode with src/export_pbr_scene.py to produce full-PBR scene files."""
+    exporter = Path(__file__).resolve().parent / 'export_pbr_scene.py'
+    cmd = [
+        str(blender), '--background', '--python-exit-code', '1',
+        str(blend_path), '--python', str(exporter), '--',
+        str(export_dir), '--arch-max-tex', str(int(arch_max_tex)), '--max-tex', str(int(max_tex)),
+    ]
+    completed = subprocess.run(cmd, check=False)
+    if completed.returncode != 0:
+        raise RuntimeError(f'Blender PBR export failed with exit code {completed.returncode}')
+    return export_dir
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description='Render whole-home RoboHome PBR scenes with OVRTX PathTracing.')
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument('--export', type=Path, help='export_pbr_scene.py output directory')
+    src.add_argument('--blend', type=Path, help='saved RoboHome .blend scene (auto-exported via Blender)')
+    ap.add_argument('--manifest', type=Path, default=None, help='composition_manifest.runtime.json or home.json')
+    ap.add_argument('--out', required=True, type=Path, help='output directory for USD, images, manifest, and audit')
+    ap.add_argument('--blender', default=None, help='Blender executable (required when using --blend; defaults to RHG_BLENDER)')
+    ap.add_argument('--preset', choices=['opt_pbr', 'baseline'], default='opt_pbr')
+    ap.add_argument('--mode', choices=['PathTracing', 'RealTimePathTracing'], default=os.environ.get('RHG_OVRTX_MODE', 'PathTracing'))
+    ap.add_argument('--gpu', default=os.environ.get('RHG_OVRTX_GPU', '0'), help='active CUDA GPU index (avoid CUDA_VISIBLE_DEVICES)')
+    ap.add_argument('--spp', type=int, default=64)
+    ap.add_argument('--steps', type=int, default=20)
+    ap.add_argument('--iso', type=float, default=280.0, help='base ISO (auto-scaled by house albedo unless --fixed-iso)')
+    ap.add_argument('--fixed-iso', action='store_true', help='disable house albedo adaptive ISO scaling')
+    ap.add_argument('--no-ceiling', action='store_true', help='hide ceiling slabs (e.g. top-down overview)')
+    ap.add_argument('--all-rooms', action='store_true', help='render every room in manifest instead of primary 4 rooms')
+    ap.add_argument('--views', default=None, help='optional comma-separated camera names to render')
+    ap.add_argument('--hdri', type=Path, default=None, help='optional exterior latlong .exr/.hdr sky map')
+    ap.add_argument('--width', type=int, default=1280)
+    ap.add_argument('--height', type=int, default=720)
+    ap.add_argument('--format', choices=['jpg', 'png'], default='jpg')
+    ap.add_argument('--cache-root', type=Path, default=None, help='persistent OVRTX shader/DDC cache directory')
+    args = ap.parse_args(argv)
+
+    import ovrtx
+    from PIL import Image
+
+    t0 = time.perf_counter()
+    args.out.mkdir(parents=True, exist_ok=True)
+    cache_env = os.environ.get('RHG_OVRTX_CACHE')
+    cache_root = args.cache_root or (Path(cache_env) if cache_env else Path(tempfile.gettempdir()) / 'robohome_ovrtx_cache')
+    cache_root.mkdir(parents=True, exist_ok=True)
+
+    manifest_path = args.manifest
+    export_dir = args.export
+    if args.blend is not None:
+        blender = args.blender or os.environ.get('RHG_BLENDER')
+        if not blender:
+            raise RuntimeError('--blend requires --blender or RHG_BLENDER')
+        if manifest_path is None:
+            sibling = args.blend.resolve().parent / 'composition_manifest.runtime.json'
+            if sibling.is_file():
+                manifest_path = sibling
+        export_dir = args.out / '_pbr_export'
+        export_blend_for_ovrtx(args.blend, export_dir, blender=blender)
+
+    usd_path = args.out / f'scene_{args.preset}.usdc'
+    E = load_export_json(export_dir)
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path and manifest_path.is_file() else {}
+    req_views = [v.strip() for v in args.views.split(',') if v.strip()] if args.views else None
+    cams = default_room_cameras(
+        manifest, E, width=args.width, height=args.height, all_rooms=args.all_rooms, views=req_views,
+    )
+    products, meta = build_wholehome_stage(
+        export_dir,
+        manifest_path,
+        usd_path,
+        cameras=cams,
+        preset=args.preset,
+        mode=args.mode,
+        spp=args.spp,
+        iso=args.iso,
+        auto_iso=not args.fixed_iso,
+        include_ceiling=not args.no_ceiling,
+        hdri_path=args.hdri,
+    )
+    t_usd = time.perf_counter()
+
+    cfg = ovrtx.RendererConfig(
+        active_cuda_gpus=str(args.gpu),
+        cache_root_path=str(cache_root),
+        texture_streaming_mode=ovrtx.TextureStreamingMode.DISABLE,
+        enable_pathtracing=(args.mode == 'PathTracing'),
+        enable_realtimepathtracing=(args.mode == 'RealTimePathTracing'),
+        suppress_deprecation_warnings=True,
+        log_level='warn',
+    )
+    renderer = ovrtx.Renderer(cfg)
+    t_init = time.perf_counter()
+    try:
+        rendered = render_stage_cameras(renderer, usd_path, products, steps=args.steps)
+        t_ren = time.perf_counter()
+        cam_metrics = []
+        manifest_views = []
+        all_ok = True
+        for cname, (arr, stats) in rendered.items():
+            ext = args.format
+            img_name = f'{args.preset}_{cname}.{ext}'
+            img_path = args.out / img_name
+            if ext == 'jpg':
+                Image.fromarray(arr).save(img_path, quality=92)
+            else:
+                Image.fromarray(arr).save(img_path)
+            cam_metrics.append(stats)
+            manifest_views.append(dict(name=cname, path=img_name, width=stats['shape'][1], height=stats['shape'][0]))
+            if stats['mean_luma'] < 2.0 or not stats['converged']:
+                all_ok = False
+            print(f'  {cname}: mean={stats["mean_luma"]} p95={stats["p95_luma"]} hi={stats["clip_hi_pct"]}% lo={stats["clip_lo_pct"]}%', flush=True)
+
+        summary = dict(
+            **meta,
+            usd_s=round(t_usd - t0, 2),
+            init_s=round(t_init - t_usd, 2),
+            render_s=round(t_ren - t_init, 2),
+            total_s=round(time.perf_counter() - t0, 2),
+            cameras=cam_metrics,
+        )
+        (args.out / f'metrics_{args.preset}.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+        (args.out / 'camera_manifest.json').write_text(
+            json.dumps(dict(renderer='ovrtx', views=manifest_views, actual_views=[v['name'] for v in manifest_views]), indent=2) + '\n',
+            encoding='utf-8',
+        )
+        (args.out / 'render_audit.json').write_text(
+            json.dumps(dict(passed=all_ok, renderer='ovrtx', cameras=cam_metrics), indent=2) + '\n',
+            encoding='utf-8',
+        )
+        print(json.dumps(dict(out=str(args.out), **meta, render_s=summary['render_s'], total_s=summary['total_s'])), flush=True)
+        return 0 if all_ok else 1
+    finally:
+        renderer.destroy()
+        gc.collect()
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

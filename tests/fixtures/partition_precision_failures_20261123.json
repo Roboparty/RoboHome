@@ -1,0 +1,174 @@
+[
+  {
+    "scene": "n1_scene_012_11054",
+    "record": {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 48.87999786543846,
+        "bounds": [
+          [
+            11.819999694824219,
+            12.020000457763672
+          ],
+          [
+            2.9800000190734863,
+            10.430000305175781
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 4.469999952167271
+      },
+      "before": {
+        "area": 48.87999683737754,
+        "bounds": [
+          [
+            11.819999694824219,
+            12.020000457763672
+          ],
+          [
+            2.9800000190734863,
+            10.430000305175781
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 4.469999952167271
+      },
+      "comparison_tolerances": {
+        "area_m2": 0.0005603195041282319,
+        "bounds_m": 1.1463165719760582e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 5.12403502190153e-05
+      },
+      "deltas": {
+        "area": 1.0280609217261372e-06,
+        "bounds": 0.0,
+        "volume": 0.0
+      },
+      "face_distance_details": {
+        "area_m2": 0.4329999725222581,
+        "distance_m": 1.33514404296875e-05,
+        "face_index": 12,
+        "longest_edge_m": 4.329999923706055,
+        "point_type": "vertex_mean"
+      },
+      "failures": [
+        "surface_distance"
+      ],
+      "max_abs_coordinate": 12.020000457763672,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 1.1463165719760582e-05,
+        "vertex_displacement": 1.1463165719760582e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 1.33514404296875e-05,
+        "normal_error": 0.0,
+        "surface_distance": 8.202153549063951e-05,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__exterior__V_11.92_3.08_10.33_0",
+      "passed": false,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1.1463165719760582e-05
+    }
+  },
+  {
+    "scene": "n1_scene_018_11060",
+    "record": {
+      "absolute_cap_m": 0.0001,
+      "after": {
+        "area": 43.47199899679423,
+        "bounds": [
+          [
+            -0.10000000149011612,
+            0.10000000149011612
+          ],
+          [
+            2.995000123977661,
+            9.600000381469727
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 3.963000070497394
+      },
+      "before": {
+        "area": 43.47200107574463,
+        "bounds": [
+          [
+            -0.10000000149011612,
+            0.10000000149011612
+          ],
+          [
+            2.995000123977661,
+            9.600000381469727
+          ],
+          [
+            0.0,
+            3.0
+          ]
+        ],
+        "volume": 3.963000070497394
+      },
+      "comparison_tolerances": {
+        "area_m2": 0.00043472001075744635,
+        "bounds_m": 1e-05,
+        "normal_error": 1e-05,
+        "volume_m3": 3.963000070497394e-05
+      },
+      "deltas": {
+        "area": 2.078950402051305e-06,
+        "bounds": 0.0,
+        "volume": 0.0
+      },
+      "face_distance_details": {
+        "area_m2": 0.44099998474121094,
+        "distance_m": 3.056754940189421e-05,
+        "face_index": 10,
+        "longest_edge_m": 4.409999847412109,
+        "point_type": "vertex_mean"
+      },
+      "failures": [
+        "surface_distance"
+      ],
+      "max_abs_coordinate": 9.600000381469727,
+      "metric_thresholds": {
+        "face_distance": 0.0001,
+        "normal_error": 1e-05,
+        "surface_distance": 1e-05,
+        "vertex_displacement": 1e-05
+      },
+      "metric_units": {
+        "face_distance": "m",
+        "normal_error": "1",
+        "surface_distance": "m",
+        "vertex_displacement": "m"
+      },
+      "metrics": {
+        "face_distance": 3.056754940189421e-05,
+        "normal_error": 0.0,
+        "surface_distance": 1.528409484308213e-05,
+        "vertex_displacement": 0.0
+      },
+      "object_name": "wall__exterior__V_0.00_3.00_9.50_1",
+      "passed": false,
+      "stage": "room_wall_partition",
+      "tolerance_m": 1e-05
+    }
+  }
+]

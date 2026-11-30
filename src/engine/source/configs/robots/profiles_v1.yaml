@@ -1,0 +1,115 @@
+schema_version: "1.0"
+robots:
+  - robot_id: unitree_g1_43dof
+    display_name: Unitree G1 43-DoF
+    model_version: arena-0.2.1
+    embodiment_plugin: packages.adapters.arena:G1EmbodimentProvider
+    capabilities:
+      - locomotion
+      - stair_climbing
+      - squat
+      - kneel
+      - stand_recovery
+      - single_hand_grasp
+      - bimanual_grasp
+      - load_carry
+      - controlled_push
+      - articulated_interaction
+      - foot_pedal_interaction
+    control_modes: [joint_position, decoupled_wbc, pink_wbc]
+    observation_keys:
+      - joint_position
+      - joint_velocity
+      - root_pose
+      - root_velocity
+      - foot_contact
+      - head_rgb
+      - left_hand_rgb
+      - right_hand_rgb
+    height_m: 1.32
+    shoulder_width_m: 0.48
+    footprint_radius_m: 0.28
+    payload_kg: 3.0
+    metadata:
+      upstream: IsaacLab-Arena/isaaclab_arena_g1
+      scene_asset_uri: robot_assets/unitree_g1_43dof/official/g1.usd
+      scene_asset_source: NVIDIA Isaac Sim 5.1 Samples/Groot/Robots
+      scene_asset_sha256: a7a2bab76981d19a1d76adecdfffec9b52afa34df9ba8e288ccedf410d3ce6bd
+      default_spawn_translation_m: [0.0, 0.0, 0.78]
+      default_spawn_rotation_rpy_deg: [0.0, 0.0, 0.0]
+      # Verified from the official USD: shoulder separation is along local Y
+      # and the asymmetric toe extension is toward positive local X.
+      forward_axis_local: "+X"
+      forward_axis_evidence: official_usd_shoulder_and_foot_geometry
+  - robot_id: fourier_gr1t2
+    display_name: Fourier GR1T2
+    model_version: arena-0.2.1
+    embodiment_plugin: packages.adapters.arena:GR1T2EmbodimentProvider
+    capabilities:
+      - squat
+      - stand_recovery
+      - single_hand_grasp
+      - bimanual_grasp
+      - controlled_push
+      - articulated_interaction
+    control_modes: [joint_position, upper_body_ik]
+    observation_keys:
+      - joint_position
+      - joint_velocity
+      - root_pose
+      - root_velocity
+      - foot_contact
+      - head_rgb
+      - wrist_rgb
+    height_m: 1.65
+    shoulder_width_m: 0.55
+    footprint_radius_m: 0.32
+    payload_kg: 5.0
+    metadata: {locomotion_validated: false, upstream: IsaacLab-Arena}
+  - robot_id: rp1_3
+    display_name: RoboParty RP1.3
+    model_version: rp1.3-full
+    embodiment_plugin: packages.adapters.rp1:RP13EmbodimentProvider
+    capabilities:
+      - locomotion
+      - stair_climbing
+      - squat
+      - kneel
+      - stand_recovery
+      - single_hand_grasp
+      - bimanual_grasp
+      - load_carry
+      - controlled_push
+      - articulated_interaction
+    control_modes: [joint_position, motion_tracking, whole_body_command]
+    observation_keys:
+      - joint_position
+      - joint_velocity
+      - root_pose
+      - root_velocity
+      - foot_contact
+      - head_rgb
+      - left_hand_state
+      - right_hand_state
+    height_m: 1.55
+    shoulder_width_m: 0.52
+    footprint_radius_m: 0.30
+    payload_kg: 4.0
+    metadata:
+      description_source: external/robot-descriptions/g1
+      isaac_validation_status: pending
+
+  - robot_id: luna
+    display_name: Luna
+    model_version: DIM-v3
+    embodiment_plugin: dimension-only
+    capabilities: [locomotion, single_hand_grasp, load_carry]
+    control_modes: []
+    observation_keys: []
+    height_m: 1.40
+    shoulder_width_m: 0.5476650893688202
+    footprint_radius_m: 0.4400780403933541
+    payload_kg: 0.2
+    metadata:
+      qualification: dimension-only; no execution provider
+      source: DIM-v3-PROFILES.json

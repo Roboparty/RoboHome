@@ -1,0 +1,63 @@
+schema_version: "1.0"
+
+furniture:
+  max_critique_rounds: 1
+  early_finish_min_score: 7.0
+  max_turns: {designer: 24, planner: 12, critic: 8}
+  session_summarization: false
+  # Bound transport tail latency so one stalled response cannot hold the
+  # parallel scene tree indefinitely. Five minutes still leaves ample room for
+  # image-heavy Critic responses; the Supervisor can retry a timed-out branch.
+  api_timeout_read_s: 300
+  api_timeout_pool_s: 60
+  max_contextual_instances: 8
+  skills:
+    - {skill_id: parse_furniture_constraints, scope: global, execution: analytic, parallelizable: false, max_calls: 1}
+    - {skill_id: bind_task_assets_batch, scope: task_critical, execution: batch, parallelizable: false, max_calls: 1}
+    - {skill_id: place_task_anchors, scope: task_critical, execution: agent, parallelizable: true, max_calls: 1, quality_gate: task_ids_and_approach_clearance}
+    - {skill_id: place_context_clusters, scope: contextual, execution: agent, parallelizable: true, max_calls: 1, quality_gate: circulation_and_density}
+    - {skill_id: validate_local_geometry, scope: local, execution: analytic, parallelizable: true, max_calls: 1, quality_gate: collision_and_reachability}
+    - {skill_id: revise_failed_clusters, scope: local, execution: agent, parallelizable: true, max_calls: 1, quality_gate: critic_score_lt_7_or_severe_failure}
+    - {skill_id: final_global_critic, scope: global, execution: agent, parallelizable: false, max_calls: 1, quality_gate: all_dimensions_gte_7_and_no_severe_failure}
+  prompt_rules:
+    - Bind all mandatory RHG_ASSET_ID furniture in one batch before requesting decoration.
+    - Place task anchors and preserve humanoid approach corridors before adding context furniture.
+    - Add no more than eight non-task furniture instances; prefer coherent clusters over isolated filler.
+    - Use analytic physics, facing, snapping, and reachability tools before requesting another render.
+    - Revise only the failed cluster after critique and do not regenerate accepted task furniture.
+    - Judge this stage only on architecture and furniture available in the current stage; do not penalize a missing robot, manipuland, wall decoration, ceiling fixture, or final PBR composition because downstream dependency-graph stages compose them.
+    - Treat downstream assets as reserved envelopes and route constraints during furniture critique, not as furniture-stage completeness requirements.
+    - Preserve a high-fidelity candidate's native aspect ratio. Reject it instead of scaling one axis to target when the resulting other axes, affordance height, or support geometry would leave the declared tolerance.
+    - Accept the first Critic result when every scored dimension is at least 7 and no severe failure is reported; do not spend a revision round on a no-op audit.
+
+manipuland:
+  support_selection_mode: task_graph_first
+  max_critique_rounds: 1
+  early_finish_min_score: 7.0
+  max_turns: {designer: 16, planner: 8, critic: 8}
+  session_summarization: false
+  api_timeout_read_s: 300
+  api_timeout_pool_s: 60
+  # Complex articulated supports can expose 40+ candidate surfaces; two focused
+  # software-rendered observations plus critic and physics checks exceed 600 s.
+  critical_shard_timeout_s: 1200
+  contextual_shard_timeout_s: 360
+  max_contextual_supports: 2
+  max_items_per_critical_support: 4
+  max_items_per_contextual_support: 2
+  skills:
+    - {skill_id: identify_task_supports, scope: global, execution: analytic, parallelizable: false, max_calls: 1}
+    - {skill_id: bind_task_manipulands_batch, scope: task_critical, execution: batch, parallelizable: false, max_calls: 1}
+    - {skill_id: populate_task_support, scope: task_critical, execution: agent, parallelizable: true, max_calls: 1, quality_gate: exact_asset_reachable_and_stable}
+    - {skill_id: populate_context_supports, scope: contextual, execution: agent, parallelizable: true, max_calls: 1, quality_gate: bounded_clutter}
+    - {skill_id: local_visual_critic, scope: local, execution: agent, parallelizable: true, max_calls: 1, quality_gate: all_dimensions_gte_7}
+    - {skill_id: local_physics_certificate, scope: local, execution: analytic, parallelizable: true, max_calls: 1, quality_gate: no_penetration}
+    - {skill_id: merge_shards, scope: merge, execution: analytic, parallelizable: false, max_calls: 1, quality_gate: no_cross_shard_mutation}
+    - {skill_id: combined_simulation, scope: merge, execution: analytic, parallelizable: false, max_calls: 1, quality_gate: stable_task_assets}
+  prompt_rules:
+    - Populate task-critical support surfaces first and bind exact task assets before decorative objects.
+    - Never replace a correctly typed task object with a smaller wrong-category object merely to fit a malformed support patch. Escalate the parent support branch when its usable surface cannot contain the required child footprint and grasp margin.
+    - Keep task-critical supports to four manipulands and contextual supports to two manipulands.
+    - Do not populate every eligible furniture surface; use at most two contextual supports.
+    - Accept a locally valid shard after one critic round and do not revisit it from another shard.
+    - Run local projection per shard and one combined simulation only after all shards merge.

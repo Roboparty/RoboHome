@@ -1,0 +1,9 @@
+{
+  "schema": "rhg.public-source-origin.v1",
+  "version": "robohome-final",
+  "source_directory": "source",
+  "base_hash_inventory": "BASE_SHA256SUMS",
+  "source_files": 483,
+  "inventory_sha256": "330d2e13a2b4e7f755a70229ed490bcdaa620317f8dc484ffe5b8141b15024a0",
+  "scope": "Published engine source and configuration inventory; external assets and native runtimes are installed separately."
+}

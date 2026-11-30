@@ -1,0 +1,165 @@
+schema_version: "1.0"
+
+# This file is the extension point for new room names, asset libraries, and visual policy.
+# Adding a room or changing source preference must not require a Python edit.
+task_agent:
+  canonical_rooms:
+    - stair_room
+    - bedroom
+    - living_room
+    - kitchen
+    - bathroom
+    - dining_room
+    - reading_room
+    - office
+    - conference_room
+    - workshop
+    - utility_room
+    - hallway
+    - house
+    - indoor_room
+  architectural_markers:
+    - floor
+    - wall
+    - walls
+    - ceiling
+    - threshold
+    - doorway
+    - window
+    - lighting
+    - daylight
+    - material
+    - trim
+  allow_region_entities: false
+  prompt_rules:
+    - Emit every explicitly requested functional fixture or furniture item as a stable CONTEXT or BACKGROUND entity; do not hide refrigerators, sinks, ovens, workbenches, shelving, or similar domain-defining fixtures only in prose.
+    - Give fixtures requested as one coherent functional set the same attributes.semantic_motif value so one subtree Agent owns and composes the cluster.
+    - Include plausible dimensions_m or target_dimensions_m for functional fixtures so deterministic retrieval can reject room-scale or wrong-scale candidates.
+    - Keep purely visual decoration, architecture, materials, and lighting in the scene request rather than the task graph.
+    - Use semantic snake_case entity IDs that remain stable through scene binding and evaluation.
+
+asset_retrieval:
+  default_source_priority:
+    - ArtVIP
+    - Poly Haven
+    - InteriorAgent
+    - Lightwheel SimReady
+    - HSSD
+    - ReplicaCAD
+    - Google Scanned Objects
+    - YCB
+    - MolmoSpaces
+  category_source_priority:
+    "floor wall ceiling room shell": [InteriorAgent, "Isaac Sim"]
+    "pbr material surface": [Poly Haven, ambientCG]
+    "door frame window frame": [InteriorAgent, ArtVIP]
+    "door cabinet drawer": [ArtVIP, ReplicaCAD]
+    "table desk chair cabinet sofa bed": [ArtVIP, Poly Haven, HSSD, ABO]
+    "small object household prop": ["Google Scanned Objects", MolmoSpaces]
+    "benchmark object": [YCB, "Google Scanned Objects"]
+    "trash can pedal bin": [ArtVIP, BEHAVIOR]
+    "cart trolley": [BEHAVIOR, ArtVIP]
+    "glass window wall": [InteriorAgent, BIMobject]
+    "stair staircase step": ["Lightwheel SimReady", InteriorAgent]
+    "interior scene scan": [InteriorAgent, HSSD, HM3D, ReplicaCAD]
+  quality_scores:
+    A: 3
+    B: 2
+    C: 1
+    REJECTED: -100
+  # Source is a weak tie-breaker; semantic/category/geometry quality must dominate.
+  preferred_source_bonus: 20
+  default_source_bonus: 10
+  # Search broadly in SQLite, then admit only a small, semantically valid set to
+  # the Agent prompt. This recovers sparse fixture classes without extra API work.
+  max_candidates: 48
+  prompt_candidates: 8
+  # Once a category has enough viable assets, do not dilute its Agent shortlist
+  # with semantically adjacent object classes. Sparse categories still retain
+  # cross-category fallback until their proxy coverage is expanded.
+  exact_category_min_candidates: 3
+  # Apply the size gate only when enough alternatives survive. This rejects
+  # obvious slabs/oversized room assemblies without emptying sparse categories.
+  minimum_dimension_fit: 0.55
+  minimum_dimension_fit_candidates: 3
+  # Deterministic category envelopes reject obvious room assemblies and bad-axis
+  # exports before an Agent spends minutes rendering and critiquing them.
+  category_dimension_rules:
+    "kitchen backsplash wall tile":
+      maximum_short_axis_m: 0.08
+      maximum_long_axis_m: 5.0
+      maximum_volume_m3: 0.3
+    "countertop countertops worktop worktops":
+      maximum_short_axis_m: 0.25
+      maximum_long_axis_m: 5.0
+      maximum_volume_m3: 0.8
+    "base cabinet cabinets cupboard cupboards":
+      maximum_short_axis_m: 1.25
+      maximum_long_axis_m: 5.0
+      maximum_volume_m3: 16.0
+    "kitchen counter sink oven cooktop refrigerator":
+      maximum_short_axis_m: 1.25
+      maximum_long_axis_m: 5.0
+      maximum_volume_m3: 16.0
+    "television tv monitor display":
+      maximum_short_axis_m: 2.0
+      maximum_long_axis_m: 5.0
+      maximum_volume_m3: 20.0
+    "table desk workbench":
+      maximum_short_axis_m: 1.5
+      maximum_long_axis_m: 3.5
+      maximum_volume_m3: 8.0
+    "chair stool":
+      maximum_short_axis_m: 1.25
+      maximum_long_axis_m: 2.0
+      maximum_volume_m3: 3.0
+    "bowl cup mug bottle can box small object household prop benchmark object":
+      maximum_short_axis_m: 0.8
+      maximum_long_axis_m: 1.2
+      maximum_volume_m3: 0.5
+  # Offline identity anchors prevent a semantically adjacent kitchen asset from
+  # impersonating a requested fixture. Rules select by task-category token overlap;
+  # required_any matches catalog display/category/description metadata.
+  category_identity_rules:
+    "kitchen backsplash wall tile":
+      required_any: [backsplash, wall_tile, wall tile]
+    "faucet tap spigot":
+      required_any: [faucet, tap, spigot]
+    "sink basin":
+      required_any: [sink, basin]
+    "refrigerator fridge freezer":
+      required_any: [refrigerator, fridge, freezer]
+    "oven cooktop stove range cooker":
+      required_any: [oven, cooktop, stovetop, stove, range, cooker]
+    "countertop countertops worktop worktops":
+      required_any: [countertop, worktop]
+    "base cabinet cabinets cupboard cupboards":
+      required_any: [cabinet, cabinets, cupboard, cupboards]
+    "counter counters kitchen":
+      required_any: [counter, countertop, cabinet, worktop]
+    "chair stool":
+      required_any: [chair, stool]
+    "table desk workbench":
+      required_any: [table, desk, workbench]
+    "bowl":
+      required_any: [bowl]
+    "cup mug":
+      required_any: [cup, mug]
+    "bottle":
+      required_any: [bottle]
+    "television tv monitor display":
+      required_any: [television, tv, monitor, display]
+    "lamp light lighting":
+      required_any: [lamp, light, lighting]
+    "plant potted planter":
+      required_any: [plant, pottedplant, planter]
+
+scene_prompt:
+  headline: Create a photorealistic, simulation-ready indoor scene for a humanoid benchmark.
+  minimum_corridor_width_m: 1.2
+  constraints:
+    - Use metric scale, separable objects, stable supports, and collision-ready geometry.
+    - Use physically based materials with visible roughness, normal detail, realistic lighting, and contact shadows.
+    - Avoid blank white materials, overexposure, floating objects, intersecting furniture, and plastic-looking surfaces.
+    - Keep task markers and evaluator geometry separate from visual meshes.
+    - Preserve clear humanoid approach, manipulation, and navigation space around task-relevant objects.

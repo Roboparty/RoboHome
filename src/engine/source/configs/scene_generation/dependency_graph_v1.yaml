@@ -1,0 +1,50 @@
+schema_version: "1.0"
+
+# Scene authors override instances in benchmark/context JSON. These defaults describe
+# reusable dependency semantics and never name a room, task, or concrete asset.
+architecture:
+  - {node_id: room_shell, stage: architecture, execution: agent, depends_on: []}
+  - {node_id: floor, stage: architecture, execution: agent, depends_on: [room_shell]}
+  - {node_id: walls, stage: architecture, execution: agent, depends_on: [room_shell]}
+  - {node_id: ceiling, stage: architecture, execution: agent, depends_on: [room_shell]}
+
+inference:
+  dependency_predicates: ["on", supported_by, inside]
+  role_stages:
+    BACKGROUND: furniture
+    CONTEXT: furniture
+    MANIPULATED: manipulation
+    TARGET: furniture
+    DISTRACTOR: manipulation
+  mount_stages:
+    FLOOR: furniture
+    WALL: wall_mounted
+    CEILING: ceiling_mounted
+    SURFACE: manipulation
+    INSIDE: manipulation
+  stage_default_dependencies:
+    furniture: [floor, walls]
+    wall_mounted: [walls]
+    ceiling_mounted: [ceiling]
+    manipulation: [floor]
+    postprocess: [room_shell]
+  stage_execution:
+    furniture: agent
+    wall_mounted: agent
+    ceiling_mounted: agent
+    manipulation: agent
+    postprocess: native_usd
+
+scheduler:
+  max_parallel_branches: 0
+  branch_failure_policy: fail_critical_skip_context
+  merge_policy: owned_delta_only
+  wave_barrier: true
+  final_global_validation: true
+  resource_class_by_stage:
+    architecture: global_scene
+    furniture: scene_branch
+    wall_mounted: scene_branch
+    ceiling_mounted: scene_branch
+    manipulation: manipulation_branch
+    postprocess: cpu_postprocess

@@ -1,0 +1,84 @@
+{
+  "schema": "rhg.attachment_relations.v1",
+  "relations": [
+    {
+      "layout_kind": "wall",
+      "parent_categories": [
+        "cooktop",
+        "stove"
+      ],
+      "relation": "above",
+      "alignment": "front_aligned",
+      "slot": "kitchen_range_hood",
+      "native_relation": "wall_mounted range_hood_above above_wok_cooktop",
+      "child_category": "range_hood",
+      "aliases": [
+        "hood"
+      ],
+      "fallback": "record_missing_attachment_parent_do_not_place_on_floor"
+    },
+    {
+      "layout_kind": "wall",
+      "parent_categories": [
+        "kitchen_counter"
+      ],
+      "relation": "above",
+      "slot": "kitchen_upper_cabinet",
+      "native_relation": "wall_mounted upper_cabinets_above_counter",
+      "child_category": "upper_cabinet",
+      "aliases": [
+        "wall_cabinet"
+      ],
+      "alignment": "parent_front_aligned",
+      "fallback": "record_missing_attachment_parent_do_not_place_on_floor"
+    },
+    {
+      "layout_kind": "wall",
+      "parent_categories": [
+        "bathroom_sink",
+        "vanity",
+        "washbasin",
+        "sink"
+      ],
+      "relation": "above",
+      "slot": "bath_mirror",
+      "native_relation": "wall_mounted mirror_above_parent",
+      "child_category": "mirror",
+      "aliases": [],
+      "alignment": "parent_front_aligned",
+      "fallback": "record_missing_attachment_parent_do_not_place_on_floor"
+    },
+    {
+      "layout_kind": "surface",
+      "parent_categories": [
+        "kitchen_counter",
+        "vanity"
+      ],
+      "relation": "inset",
+      "child_category": "sink",
+      "aliases": [],
+      "alignment": "parent_surface_frame",
+      "fallback": "record_missing_attachment_parent_do_not_place_on_floor"
+    },
+    {
+      "layout_kind": "surface",
+      "parent_categories": [
+        "kitchen_counter"
+      ],
+      "relation": "inset",
+      "child_category": "cooktop",
+      "aliases": [],
+      "alignment": "parent_surface_frame",
+      "fallback": "record_missing_attachment_parent_do_not_place_on_floor"
+    },
+    {
+      "layout_kind": "wall",
+      "parent_categories": [],
+      "relation": "wall_mounted",
+      "child_category": "wall_lamp",
+      "aliases": [],
+      "alignment": "parent_front_aligned",
+      "fallback": "record_missing_attachment_parent_do_not_place_on_floor"
+    }
+  ]
+}

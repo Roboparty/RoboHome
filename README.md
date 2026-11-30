@@ -16,13 +16,15 @@ RoboHome turns real residential floor plans into furnished simulation environmen
 
 In these homes, RoboHome generates robot trajectories without human demonstrations. For example, a robot picks up a box from the hallway floor, carries it through a bedroom doorway, and sets it on a low table. Task programs use motion references from generated videos, and the simulator replays the trajectories to check that the robot can complete them.
 
-![Generated homes and furniture on the left, a furnished home in the center, and robot task sequences on the right.](docs/media/paper/teaser.webp)
+![Generated homes and furniture on the left, a furnished home in the center, and robot task sequences on the right.](project_page/media/paper/teaser.webp)
 
 *Figure 1. RoboHome generates both the homes and the trajectories shown here. The right panel shows the Unitree G1, RoboParty RP1, and wheeled dual-arm Luna interacting with household objects.*
 
 ## Code
 
-Code will be released soon.
+The [scene generation code](src/) is available under the [Apache License 2.0](LICENSE). Start with the [installation and usage guide](USAGE.md) to configure the runtime and generate a scene with the [command-line launcher](scene_workflow.py). See the [examples](examples/) and [configuration reference](docs/configuration.md) for inputs and settings.
+
+External datasets, asset libraries, and simulator runtimes are not included. See the [third-party notices](THIRD_PARTY_NOTICES.md) for their terms.
 
 ## Citation
 

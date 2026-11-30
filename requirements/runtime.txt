@@ -1,0 +1,4 @@
+# Native runtime Python (CPython 3.10) -> installed into src/engine/runtime_site
+manifold3d==3.5.4
+rtree==1.4.1
+trimesh==4.8.3

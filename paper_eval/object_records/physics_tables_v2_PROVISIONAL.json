@@ -1,0 +1,241 @@
+{
+ "version": "v0-provisional-2026-11-09+regions",
+ "status": "PROVISIONAL author_nominal placeholders for pipeline testing only; every value must be replaced by a reviewed, sourced table before any paper number",
+ "material_keywords": {
+  "glass": [
+   "glass",
+   "mirror"
+  ],
+  "metal": [
+   "metal",
+   "steel",
+   "chrome",
+   "iron",
+   "alumin",
+   "brass",
+   "metallic"
+  ],
+  "stone_ceramic": [
+   "marble",
+   "granite",
+   "stone",
+   "ceramic",
+   "porcelain",
+   "quartz",
+   "terrazzo"
+  ],
+  "wood": [
+   "wood",
+   "oak",
+   "walnut",
+   "timber",
+   "veneer",
+   "mdf",
+   "bamboo",
+   "rattan"
+  ],
+  "fabric": [
+   "fabric",
+   "upholster",
+   "linen",
+   "cotton",
+   "textile",
+   "velvet",
+   "cloth",
+   "cushion",
+   "mattress",
+   "bedding",
+   "duvet"
+  ],
+  "leather": [
+   "leather"
+  ],
+  "plastic": [
+   "plastic",
+   "acrylic",
+   "resin",
+   "vinyl",
+   "polymer"
+  ]
+ },
+ "material": {
+  "wood": {
+   "mu_s": 0.5,
+   "mu_d": 0.4,
+   "fragility": "low",
+   "heat": "low",
+   "rigid": true
+  },
+  "metal": {
+   "mu_s": 0.4,
+   "mu_d": 0.3,
+   "fragility": "low",
+   "heat": "high",
+   "rigid": true
+  },
+  "glass": {
+   "mu_s": 0.3,
+   "mu_d": 0.2,
+   "fragility": "high",
+   "heat": "medium",
+   "rigid": true
+  },
+  "stone_ceramic": {
+   "mu_s": 0.5,
+   "mu_d": 0.4,
+   "fragility": "medium",
+   "heat": "high",
+   "rigid": true
+  },
+  "fabric": {
+   "mu_s": 0.6,
+   "mu_d": 0.5,
+   "fragility": "low",
+   "heat": "low",
+   "rigid": false
+  },
+  "leather": {
+   "mu_s": 0.5,
+   "mu_d": 0.4,
+   "fragility": "low",
+   "heat": "low",
+   "rigid": false
+  },
+  "plastic": {
+   "mu_s": 0.4,
+   "mu_d": 0.3,
+   "fragility": "medium",
+   "heat": "low",
+   "rigid": true
+  },
+  "unknown": {
+   "mu_s": null,
+   "mu_d": null,
+   "fragility": "unknown",
+   "heat": "unknown",
+   "rigid": null
+  }
+ },
+ "category_mass_kg": {
+  "bed": 60,
+  "wardrobe": 80,
+  "sofa": 50,
+  "coffee_table": 15,
+  "media_console": 25,
+  "kitchen_counter": 80,
+  "television": 10,
+  "refrigerator": 70,
+  "stove": 8,
+  "dining_table": 30,
+  "dining_chair": 6,
+  "bathroom_sink": 25,
+  "shower": 40,
+  "toilet": 30,
+  "desk": 25,
+  "nightstand": 10,
+  "floor_lamp": 6,
+  "table_lamp": 2
+ },
+ "category_nominal_top_load_kg": {
+  "dining_table": 50,
+  "coffee_table": 30,
+  "desk": 40,
+  "nightstand": 15,
+  "media_console": 40,
+  "kitchen_counter": 60,
+  "stove": 15,
+  "bathroom_sink": 15,
+  "bed": 150,
+  "sofa": 120,
+  "wardrobe": 20,
+  "refrigerator": 10
+ },
+ "glass_top_load_factor": 0.5,
+ "surface_regions": {
+  "kitchen_counter": [
+   "countertop",
+   "worktop",
+   "top"
+  ],
+  "bed": [
+   "mattress",
+   "bedding",
+   "top surface",
+   "sleeping"
+  ],
+  "sofa": [
+   "upholstery",
+   "seat",
+   "cushion"
+  ],
+  "dining_table": [
+   "top",
+   "surface"
+  ],
+  "coffee_table": [
+   "top",
+   "surface"
+  ],
+  "desk": [
+   "top",
+   "surface"
+  ],
+  "nightstand": [
+   "top"
+  ],
+  "media_console": [
+   "top"
+  ],
+  "wardrobe": [
+   "body",
+   "door"
+  ],
+  "stove": [
+   "burner",
+   "grate",
+   "cooktop",
+   "top"
+  ],
+  "bathroom_sink": [
+   "basin",
+   "bowl",
+   "top"
+  ],
+  "toilet": [
+   "bowl",
+   "seat"
+  ],
+  "refrigerator": [
+   "body",
+   "door"
+  ],
+  "television": [
+   "screen"
+  ],
+  "dining_chair": [
+   "seat"
+  ],
+  "table_lamp": [
+   "shade"
+  ],
+  "floor_lamp": [
+   "shade",
+   "head"
+  ]
+ },
+ "category_overrides": {
+  "stove": {
+   "heat": "high",
+   "why": "a cooking appliance is heat tolerant; the black glass is only its top plate"
+  }
+ },
+ "no_placement_surface": {
+  "toilet": "sanitary ware",
+  "bathroom_sink": "sanitary ware",
+  "shower": "sanitary ware",
+  "bed": "bedding, not a shelf",
+  "sofa": "seating",
+  "dining_chair": "seating",
+  "refrigerator": "appliance, placing on top is out of task scope"
+ }
+}

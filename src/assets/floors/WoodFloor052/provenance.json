@@ -1,0 +1,20 @@
+{
+  "asset_id": "ambientcg:WoodFloor052",
+  "name": "Wood Floor 052 - Chevron",
+  "source_url": "https://ambientcg.com/view?id=WoodFloor052",
+  "download_url": "https://ambientcg.com/get?file=WoodFloor052_2K-JPG.zip",
+  "license": "CC0-1.0",
+  "license_url": "https://docs.ambientcg.com/license/",
+  "retrieved_on": "2026-11-14",
+  "zip_sha256": "a34632521c4c6824a9111d4dff3cc48eaca51cd32d6d33ff3c6ad526bb4bd164",
+  "texture_scale_m": [1.8, 1.8],
+  "texture_scale_provenance": "provider: ca. 1.8 m x 1.8 m",
+  "channels": {
+    "baseColor": {"file": "WoodFloor052_2K-JPG_Color.jpg", "sha256": "66d5dd5fe3ad911d623e8b913ff42bf0434f4c046d5093dfe4a83c92ec8ddda3"},
+    "normal": {"file": "WoodFloor052_2K-JPG_NormalGL.jpg", "sha256": "e2f08296133af50bcabeb3276da80b25782fb598ef444f4effa48bb79159de02"},
+    "roughness": {"file": "WoodFloor052_2K-JPG_Roughness.jpg", "sha256": "fba4a87319b88267c65dd01e4e668cefc09d3f5fbdbc0b687c4423577a1bf5a9"}
+  },
+  "normal_convention": "OpenGL",
+  "image_size": [2048, 2048],
+  "visual_review": "Continuous V-shaped mitred boards, not staggered planks or overlapping herringbone."
+}

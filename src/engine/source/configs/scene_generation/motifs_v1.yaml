@@ -1,0 +1,110 @@
+schema_version: "1.0"
+motifs:
+  - motif_id: bed_nightstands
+    version: "1.0"
+    room_types: [bedroom]
+    activity: sleep
+    required_roles: [bed, side_table]
+    optional_roles: [lamp, wardrobe]
+    relations:
+      - subject_role: side_table
+        relation: beside
+        object_role: bed
+        preferred_distance_m: [0.05, 0.35]
+        preferred_angle_deg: [-15.0, 15.0]
+        weight: 1.0
+    source_datasets: [HSSD, 3D-FRONT]
+    provenance: ["aggregate co-occurrence and relative-pose prior; geometry is not copied"]
+  - motif_id: sofa_coffee_table_tv
+    version: "1.0"
+    room_types: [living_room, lounge, reading_room]
+    activity: socializing
+    required_roles: [sofa, table, television]
+    optional_roles: [armchair, floor_lamp, side_table]
+    relations:
+      - subject_role: sofa
+        relation: faces
+        object_role: television
+        preferred_distance_m: [1.8, 3.8]
+        preferred_angle_deg: [-20.0, 20.0]
+        weight: 1.0
+      - subject_role: table
+        relation: centered_on
+        object_role: sofa
+        preferred_distance_m: [0.35, 0.8]
+        weight: 0.9
+    source_datasets: [HSSD, MolmoSpaces, ProcTHOR]
+    provenance: ["aggregate motif prior; Metric V2 retains coordinate authority"]
+  - motif_id: desk_chair
+    version: "1.0"
+    room_types: [office, bedroom, workshop, studio]
+    activity: work
+    required_roles: [desk, chair]
+    optional_roles: [lamp, shelf, cabinet]
+    relations:
+      - subject_role: chair
+        relation: faces
+        object_role: desk
+        preferred_distance_m: [0.1, 0.65]
+        preferred_angle_deg: [-20.0, 20.0]
+        weight: 1.0
+    source_datasets: [HSSD, ProcTHOR]
+    provenance: ["aggregate functional pair prior"]
+  - motif_id: reading_chair_side_table_lamp
+    version: "1.0"
+    room_types: [reading_room, living_room, bedroom, library]
+    activity: reading
+    required_roles: [armchair, side_table]
+    optional_roles: [floor_lamp, bookcase]
+    relations:
+      - subject_role: side_table
+        relation: beside
+        object_role: armchair
+        preferred_distance_m: [0.05, 0.45]
+        weight: 0.9
+      - subject_role: floor_lamp
+        relation: near
+        object_role: armchair
+        preferred_distance_m: [0.2, 0.9]
+        weight: 0.7
+    source_datasets: [HSSD, 3D-FRONT]
+    provenance: ["aggregate reading-zone motif prior"]
+  - motif_id: dining_table_chairs_sideboard
+    version: "1.0"
+    room_types: [dining_room, kitchen]
+    activity: dining
+    required_roles: [table, chair]
+    optional_roles: [sideboard, cabinet]
+    relations:
+      - subject_role: chair
+        relation: faces
+        object_role: table
+        preferred_distance_m: [0.1, 0.55]
+        preferred_angle_deg: [-20.0, 20.0]
+        weight: 1.0
+      - subject_role: sideboard
+        relation: against_wall
+        preferred_distance_m: [0.0, 0.2]
+        weight: 0.6
+    source_datasets: [HSSD, 3D-FRONT, ProcTHOR]
+    provenance: ["aggregate dining motif prior"]
+  - motif_id: cabinet_retrieval_work_surface
+    version: "1.0"
+    room_types: [kitchen, utility_room, workshop]
+    activity: retrieve_and_place
+    required_roles: [articulated_cabinet, mug, table]
+    optional_roles: [handle, cabinet_door]
+    relations:
+      - subject_role: table
+        relation: near
+        object_role: articulated_cabinet
+        preferred_distance_m: [1.0, 2.8]
+        weight: 0.8
+      - subject_role: mug
+        relation: paired_with
+        object_role: articulated_cabinet
+        preferred_distance_m: [0.0, 0.5]
+        weight: 1.0
+    source_datasets: [ArtVIP, MolmoSpaces]
+    provenance:
+      - "task-specific soft prior from certified articulation and grasp assets; Metric V2 retains coordinate authority"

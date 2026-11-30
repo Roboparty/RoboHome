@@ -1,0 +1,35 @@
+runs/
+__pycache__/
+tmp/
+user/
+*.blend
+*.sqlite3
+
+# editor / patch backups made during repairs
+*.bak
+*.bak_*
+*.orig
+._*
+.DS_Store
+*.pyc
+.pytest_cache/
+src/engine/runs/
+
+# dependencies installed by scripts/setup_env.sh (never commit binaries)
+src/engine/supervisor_site/*
+src/engine/runtime_site/*
+src/engine/inputs/native_site/*
+!src/engine/supervisor_site/README.md
+!src/engine/runtime_site/README.md
+!src/engine/inputs/native_site/README.md
+*.so
+*.so.*
+*.dylib
+# outputs
+*.tar.zst
+renders/
+
+# local datasets and generated artifacts
+external/
+output/
+.venv/

@@ -1,0 +1,88 @@
+{
+  "schema": "rhg.presentation_window_scenery.v1",
+  "scope": "persistent_source_window_backplates; photographic_exterior_not_3d_geometry",
+  "assets": [
+    {
+      "asset_id": "polyhaven:green_point_park/backplate_IMG_0688_jpg_pretty",
+      "path": "assets/window_scenery/green_point_park.jpg",
+      "sha256": "e5795cc0f86d59ce7a2148c7a8fa4d49e675e41f66a972fff8f96150f0f9e7d0",
+      "license": "CC0",
+      "source_url": "https://polyhaven.com/a/green_point_park",
+      "existing_library_source": "${RHG_WINDOW_ASSET_ROOT}/candidate/configs/window_scenery/green_point_park.jpg"
+    },
+    {
+      "asset_id": "polyhaven:green_point_park/backplate_IMG_0688_jpg_pretty/west_crop",
+      "path": "assets/window_scenery/green_point_park_west.png",
+      "sha256": "23ea1489ff25604790a9ba8cf7236121542a78ba427b9b1a4a6c9031c7280634",
+      "license": "CC0",
+      "source_url": "https://polyhaven.com/a/green_point_park",
+      "existing_library_source": "${RHG_WINDOW_ASSET_ROOT}/candidate/configs/window_scenery/green_point_park.jpg",
+      "derivation": {
+        "kind": "faithful_pixel_crop",
+        "parent_asset_id": "polyhaven:green_point_park/backplate_IMG_0688_jpg_pretty",
+        "parent_sha256": "e5795cc0f86d59ce7a2148c7a8fa4d49e675e41f66a972fff8f96150f0f9e7d0",
+        "source_dimensions_px": [
+          2560,
+          1706
+        ],
+        "crop_xyxy_px": [
+          0,
+          230,
+          1500,
+          1706
+        ],
+        "synthetic_pixels": false
+      }
+    },
+    {
+      "asset_id": "polyhaven:green_point_park/backplate_IMG_0688_jpg_pretty/central_crop",
+      "path": "assets/window_scenery/green_point_park_central.png",
+      "sha256": "68d8ddd88bb6fa9c4818897fc01e20ccc12cb4c23dde20f1a73c7698f3234875",
+      "license": "CC0",
+      "source_url": "https://polyhaven.com/a/green_point_park",
+      "existing_library_source": "${RHG_WINDOW_ASSET_ROOT}/candidate/configs/window_scenery/green_point_park.jpg",
+      "derivation": {
+        "kind": "faithful_pixel_crop",
+        "parent_asset_id": "polyhaven:green_point_park/backplate_IMG_0688_jpg_pretty",
+        "parent_sha256": "e5795cc0f86d59ce7a2148c7a8fa4d49e675e41f66a972fff8f96150f0f9e7d0",
+        "source_dimensions_px": [
+          2560,
+          1706
+        ],
+        "crop_xyxy_px": [
+          530,
+          120,
+          2030,
+          1596
+        ],
+        "synthetic_pixels": false
+      }
+    },
+    {
+      "asset_id": "polyhaven:green_point_park/backplate_IMG_0688_jpg_pretty/east_crop",
+      "path": "assets/window_scenery/green_point_park_east.png",
+      "sha256": "91a6003fce082bcefc366043a66d7eec498c57d13913753d816ae9126b79a202",
+      "license": "CC0",
+      "source_url": "https://polyhaven.com/a/green_point_park",
+      "existing_library_source": "${RHG_WINDOW_ASSET_ROOT}/candidate/configs/window_scenery/green_point_park.jpg",
+      "derivation": {
+        "kind": "faithful_pixel_crop",
+        "parent_asset_id": "polyhaven:green_point_park/backplate_IMG_0688_jpg_pretty",
+        "parent_sha256": "e5795cc0f86d59ce7a2148c7a8fa4d49e675e41f66a972fff8f96150f0f9e7d0",
+        "source_dimensions_px": [
+          2560,
+          1706
+        ],
+        "crop_xyxy_px": [
+          1060,
+          230,
+          2560,
+          1706
+        ],
+        "synthetic_pixels": false
+      }
+    }
+  ],
+  "selection_policy": "seeded_neighbor_aware_balanced_v1",
+  "diversity_scope": "One existing approved exterior photograph, full image plus three distinct pixel crops; not different locations"
+}

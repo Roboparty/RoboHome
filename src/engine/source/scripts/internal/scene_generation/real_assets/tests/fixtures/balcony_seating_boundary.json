@@ -1,0 +1,98 @@
+{
+  "provenance": {
+    "scene": "rparen_generation_integration_20261020/random_scene_01/task_bind_01/generated/fullhome_asset_v16_000",
+    "snapshot_sha256": "550052b06a1349f3d67a1eab80ed878c054423f8a56a4760489465e283ebae32",
+    "qualified_metadata": "rparen_balcony_bind_repair_20261020/evidence/boundary_replay.json",
+    "scope": "One saved source footprint and native dimensions; balcony geometry only. Qualified effective front and seating metadata come from the read-only attribute replay."
+  },
+  "entity": {
+    "entity_id": "balcony__armchair__01__real_balcony_armchair",
+    "role": "armchair",
+    "room_id": "balcony",
+    "center_xy_m": [1.316, 12.47],
+    "base_z_m": 0.0,
+    "yaw_deg": 90.0,
+    "contract_yaw_deg": 90.0
+  },
+  "candidate": {
+    "asset_id": "hssd:objects/7/73ce7f5d2498e7ac9c747ab81a6c58b9b84891ac",
+    "category": "armchair",
+    "canonical_path": "external/assets/objects/7/73ce7f5d2498e7ac9c747ab81a6c58b9b84891ac.glb",
+    "asset_sha256": "77ca87bc48cae56b425e5592b436128986a8c3e68b919c82313be94cfcae3e1f",
+    "runtime_sha256": "77ca87bc48cae56b425e5592b436128986a8c3e68b919c82313be94cfcae3e1f",
+    "source_geometry_probe_key": "a6a613974c481c3f4a88c493ace153bcc3d5ca3e1c2144a586aa83a2b19c0e3e",
+    "probe_implementation_sha256": "b85ff14642fa6ed07d10a1320237031855130ccc0074694f3ea7bc16b3eb1714",
+    "source_dependency_sha256": {
+      "external/assets/objects/7/73ce7f5d2498e7ac9c747ab81a6c58b9b84891ac.glb": "77ca87bc48cae56b425e5592b436128986a8c3e68b919c82313be94cfcae3e1f"
+    },
+    "prepared_source_frame_contract": {"canonical_front_axis": "+Y", "units": "m", "up_axis": "Z"},
+    "provisional_geometry_dimensions": false,
+    "canonical_front_axis": "+Y",
+    "units": "m",
+    "up_axis": "Z",
+    "dimensions_m": [0.7027791142463684, 0.7598290145397186, 0.8454396598437981],
+    "source_visual_footprint_polygon_xy_m": [
+      [-0.35138962, -0.31817609], [-0.35086137, -0.3245222],
+      [-0.34911129, -0.33063596], [-0.34622976, -0.336285],
+      [-0.34230754, -0.34123707], [-0.33743596, -0.34525976],
+      [-0.33184564, -0.3482568], [-0.32576776, -0.35013202],
+      [-0.27118152, -0.36530674], [-0.24754071, -0.37051886],
+      [-0.21736322, -0.37289217], [-0.1830768, -0.37368295],
+      [0.18307705, -0.37368295], [0.21736345, -0.37289223],
+      [0.24754098, -0.37051895], [0.27118176, -0.36530682],
+      [0.3257677, -0.35013282], [0.33184558, -0.3482576],
+      [0.33743587, -0.34526056], [0.34230748, -0.34123787],
+      [0.34622973, -0.3362858], [0.34911123, -0.33063677],
+      [0.35086131, -0.32452309], [0.3513895, -0.31817695],
+      [0.33858567, 0.3170414], [0.33782607, 0.32338744],
+      [0.33590081, 0.32950118], [0.33290839, 0.33515021],
+      [0.32894662, 0.34010231], [0.32411262, 0.34412497],
+      [0.31863144, 0.34712204], [0.31272706, 0.34899727],
+      [0.22574824, 0.37104651], [0.20316428, 0.37577999],
+      [0.1746054, 0.37944388], [0.14221534, 0.38217041],
+      [0.10813792, 0.38409185], [0.072795, 0.38532022],
+      [0.03660838, 0.38596761], [-0.00000009, 0.38614607],
+      [-0.03660855, 0.38596761], [-0.07279518, 0.38532025],
+      [-0.1081381, 0.38409185], [-0.14221549, 0.38217044],
+      [-0.17460549, 0.37944388], [-0.20316437, 0.37578005],
+      [-0.22574835, 0.37104657], [-0.31272683, 0.34899807],
+      [-0.31863123, 0.34712291], [-0.3241125, 0.34412578],
+      [-0.32894638, 0.34010312], [-0.33290818, 0.33515102],
+      [-0.3359006, 0.32950199], [-0.3378258, 0.32338825],
+      [-0.3385855, 0.3170422]
+    ]
+  },
+  "qualified_evidence": {
+    "functional_front_resolution": {"effective_axis": "-Y"},
+    "functional_layout": {
+      "seating": {
+        "seat_front_axis": "-Y", "backrest_axis": "+Y", "entry_side": "seat_front",
+        "face_room_interior": true, "source_front_corrected": false,
+        "backrest_to_layout_boundary": true
+      }
+    }
+  },
+  "plan": {
+    "wall_thickness_m": 0.2,
+    "wall_height_m": 3.0,
+    "rooms": [{"room_id": "balcony", "room_type": "balcony", "bounds_m": [0.0, 11.632, 4.132, 13.01]}],
+    "doors": [],
+    "topology_adjacencies": [{
+      "room_ids": ["guest", "balcony"], "wall_orientation": "H", "wall_line_m": 11.479,
+      "overlap_interval_m": [0.0, 4.132], "open_interval_m": [0.45, 3.682], "open_connection": true
+    }],
+    "windows": [{
+      "window_id": "window__balcony__n", "room_id": "balcony", "wall_orientation": "H",
+      "wall_line_m": 13.01, "window_interval_m": [0.45, 3.682], "sill_height_m": 0.9,
+      "head_height_m": 2.4, "side": "N"
+    }],
+    "_window_geometry": {"window__balcony__n": {
+      "visible_interval_m": [0.47749999165534973, 3.6545000076293945],
+      "visible_vertical_interval_m": [0.9274999499320984, 2.37250018119812]
+    }}
+  },
+  "request": {
+    "functional_layout_policy": "source_attributes_v1",
+    "search": {"grid_step_m": 0.4, "critical_boundary_poses": true}
+  }
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "asset_id": "hssd:objects/0/0c22fc3147a2787e85cedfbf231aa45cdc08e25e",
+    "reason": "Irregular glossy mattress geometry is unsuitable for the bedroom profile."
+  },
+  {
+    "asset_id": "hssd:objects/2/20ba326864f55fdc086275e0249c32763a1260e8",
+    "reason": "Oversized outdoor hedge is unsuitable for indoor greenery."
+  },
+  {
+    "asset_id": "hssd:objects/9/9698b67f0b863ee3d6d761478c2aac4f2e06310f",
+    "reason": "Bed geometry is unsuitable for the bedroom furniture profile."
+  }
+]

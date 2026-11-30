@@ -1,0 +1,10 @@
+# Keep LF in every checkout: tools/release/check_source_integrity.py hashes the source bytes.
+* text=auto eol=lf
+
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gz binary
+*.zip binary
+*.blend binary
+*.npz binary

@@ -1,0 +1,23 @@
+schema_version: "1.0"
+placement:
+  floor_mounted_categories:
+    - cabinet
+    - conference_table
+    - desk
+    - display
+    - dresser
+    - floor_lamp
+    - pedal_bin
+    - presentation_display
+    - screen
+    - sofa
+    - table
+    - television
+    - trash_bin
+    - trash_can
+    - waste_bin
+  floor_mounted_category_markers:
+    - pedal_bin
+    - trash_bin
+    - trash_can
+    - waste_bin

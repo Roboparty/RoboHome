@@ -1,0 +1,10 @@
+{
+  "schema": "rhg.local-source-patch.v1",
+  "reason": "Implement previously unsupported certified inset relation",
+  "source_commit": "1f7d89d4a09d90dd7f110efdb7f0fe6b55bbdd07",
+  "path": "source/scripts/internal/scene_generation/real_assets/joint_layout.py",
+  "before_sha256": "86a824bbf0e78418da699e16f88a03d9e5220721ab530ba4999fdb257de43e83",
+  "after_sha256": "35738e0c6dca97c85d8e92aa0715c038230553ba8623319aafa1cd68502475f8",
+  "source_inventory_sha256": "89fd1c0448ffc07bc34f0a46d4be688ac30c917a8d81799637936c4266f181da",
+  "validator_modified": false
+}

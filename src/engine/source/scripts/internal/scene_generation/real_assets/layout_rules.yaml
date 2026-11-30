@@ -1,0 +1,148 @@
+# Residential 3-D layout rules, v1 (2026-11-09): the numbers of the envelope layout (real_assets/envelope_layout.py).
+#
+# v0 = rule draft residential_layout_rules_v0.md (read from master 675845a). v1 = v0 plus the decisions of 2026-11-09:
+#   * hard thresholds keep the chain's current values; public-standard values are soft targets (soft_targets below);
+#   * envelope circulation follows the room audit (room_audit_rules.ROOM_DEFAULTS, rule_circulation);
+#   * safety rules from public codes are soft only, so they never make a room infeasible.
+#
+# Profiles. `current` reproduces the code exactly as it was before this file existed (test_layout_rules.py compares SPECS and
+# the constants with a frozen copy). `proposed` turns on the first batch of v1 changes (features below). Choose the profile with
+# RHG_LAYOUT_RULES=proposed in the process that runs `scene_workflow.py prepare`; it travels in the joint request as
+# search.layout_rules_profile, next to search.envelope_layout (RHG_ENVELOPE_LAYOUT=1), which must also be on.
+#
+# Value forms: `{current: a, proposed: b}` differs per profile; any other value is shared. A spec with `feature: <name>` exists
+# only in profiles where that feature is on. Keys rule / note / source are documentation and are not passed to the solver.
+schema: rhg.layout_rules.v1
+version: "1.0"
+profiles:                       # a profile with a base takes the base's value wherever it has none of its own
+  current: {}
+  proposed: {}
+  proposed_passage: {base: proposed}   # proposed + open connections in the door-to-door passage check (GEN-04b)
+default_profile: current
+
+constants:
+  STEP: 0.05                    # voxel edge (GB/T 50002 sub-module M/2)
+  DOOR_KEEP_OUT_M: 0.7          # GEN-03: strip of min(door width, this) kept free inside the room
+  ROBOT_RADIUS_M: 0.175         # GEN-07: G1 body radius, door to door (whole-home audit rule_passability uses the same)
+  CARRY_RADIUS_M: 0.275         # GEN-07: 0.55 m wide load, tried first
+  WALK_TOP_M: 1.8               # furniture reaching below this height blocks walking
+  DOOR_PROBE_M: 0.45            # a door counts as reached by the cell this far inside the room
+  DOOR_ZONE_TOP_M: 2.1          # top of the door and open-connection keep-out volumes
+  WINDOW_ZONE_DEPTH_M: 0.15     # GEN-05: window zone depth
+  WINDOW_TALL_KEEPOUT_M: 0.60   # GEN-12: tall furniture keep-out from the inner wall face
+  WINDOW_SILL_MARGIN_M: 0.10    # GEN-05: window zone starts this far above the sill
+  CLEARANCE_TOP_M: 1.0          # top of the use strip kept in front of a floor piece
+  BED_ACCESS_TOP_M: 0.5         # top of the bed side-access strip
+  BED_ACCESS_SPAN: 0.65         # share of the bed length the side-access strip covers, from the foot
+  INTERIOR_POSE_STEP_M: 0.2     # grid of free (not wall-backed) poses
+  NODE_BUDGET: 40000            # DFS nodes per room and attempt
+
+features:
+  open_connections_as_portals: {current: false, proposed: true}   # GEN-04 (v0 problem 5): open connections are entrances of the access check
+  open_connections_in_passage: {current: false, proposed: false, proposed_passage: true}  # GEN-04b: ...and of the door-to-door passage check (off: sweep 2026-11-09, 8/42 dining rooms lose all poses with 4 chairs)
+  access_reachability: {current: false, proposed: true}            # GEN-07 aligned with the audit + GEN-08 (v0 problem 6)
+  counter_cooktop_inset: {current: false, proposed: true}          # KIT-02/KIT-09: a counter cooktop is part of the counter (v0 problem 3)
+  kitchen_sink_inset: {current: false, proposed: true}             # KIT-06/KIT-08: the kitchen sink is placed in the counter (v0 problem 4)
+  identical_chairs_symmetry: {current: false, proposed: true}      # search only: chairs around one table are interchangeable
+
+# GEN-07/GEN-08. Same thresholds as room_audit_rules.ROOM_DEFAULTS (rule_circulation); test_layout_rules.py checks they agree.
+# A room is laid out first with the main width and the carry radius, then with the minimum width (hard) and the body radius.
+access:
+  path_min_m: 0.60
+  path_main_m: 0.80
+  path_min_by_class: {bathroom: 0.45}
+  path_main_by_class: {bathroom: 0.60}
+  entry_probe_m: 0.45
+  target_probe_m: 0.30
+  target_slack_m: 0.05
+  door_reach_m: 0.25
+  open_connection_keep_out_m: {current: 0.7, proposed: 0.0}   # GEN-04: an opening has no swing; the portal + access checks keep it usable (sweep: a 0.7 strip cost 1-2 kitchens)
+  reachable: [wardrobe, kitchen_counter, stove, refrigerator, toilet, bathroom_sink, shower, desk, bed]
+  not_blocking: [dining_chair]        # chairs are pushed aside (audit CHAIRS)
+  room_classes: [[bedroom, bedroom], [living, living], [dining, dining], [kitchen, kitchen], [bath, bathroom], [balcony, balcony]]
+  skip_room_classes: [balcony]
+
+# Semantic priors of the envelopes. mount: floor | wall | ceiling | surface (stands on `parent`) | cover (rug) | inset (part of
+# the parent's top: sink or cooktop in a counter). sizes: (w, d, h) in order of preference. clearance: depth of the free strip
+# kept in front. z0: lowest point of a wall piece.
+specs:
+  bed: {mount: floor, sizes: [[1.9, 2.2, 1.1], [1.6, 2.1, 1.1], [1.5, 2.0, 1.1], [1.2, 2.0, 1.0]], wall: back, side_access: 0.6, priority: 0, rule: BED-01/BED-02}
+  wardrobe: {mount: floor, sizes: [[1.8, 0.65, 2.2], [1.5, 0.65, 2.2], [1.2, 0.65, 2.2]], wall: back, clearance: 0.6, priority: 1, rule: BED-07}
+  nightstand: {mount: floor, sizes: [[0.55, 0.5, 0.7], [0.45, 0.4, 0.6]], wall: back, beside: bed, priority: 5, rule: BED-05}
+  desk: {mount: floor, sizes: [[1.8, 0.95, 0.85], [1.4, 0.75, 0.85], [1.0, 0.55, 0.8]], wall: back, clearance: 0.6, priority: 3, rule: BED-08/STU-01}
+  sofa: {mount: floor, sizes: [[2.3, 1.0, 1.0], [2.0, 0.95, 1.0], [1.7, 0.9, 1.0]], wall: optional, faces: tv_console, face_range: [1.8, 4.5], priority: 1, rule: LIV-01/LIV-09}
+  tv_console: {mount: floor, sizes: [[2.2, 0.5, 0.7], [1.6, 0.45, 0.6], [1.2, 0.4, 0.55]], wall: back, priority: 0, rule: LIV-08}
+  coffee_table: {mount: floor, sizes: [[1.8, 1.0, 0.55], [1.4, 0.8, 0.55], [1.0, 0.6, 0.5]], in_front_of: sofa, gap: [0.35, 0.5], priority: 3, rule: LIV-05}
+  armchair: {mount: floor, sizes: [[1.0, 1.0, 1.0], [0.8, 0.8, 0.95]], wall: optional, priority: 6, rule: LIV-10}
+  side_table: {mount: floor, sizes: [[0.55, 0.55, 0.65], [0.45, 0.45, 0.55]], beside: sofa, priority: 7, rule: LIV-11}
+  bookcase: {mount: floor, sizes: [[1.2, 0.45, 2.0], [0.9, 0.35, 1.9]], wall: back, clearance: 0.5, priority: 4, rule: STU-02}
+  plant: {mount: floor, sizes: [[0.5, 0.5, 1.5], [0.3, 0.3, 0.9]], min_fill: 0.2, wall: corner, priority: 9, rule: LIV-17}
+  dining_table: {mount: floor, sizes: [[2.0, 1.1, 0.8], [1.6, 0.9, 0.8], [1.2, 0.8, 0.8]], wall: {current: none, proposed: optional}, centered: true, priority: 0, rule: DIN-11 (proposed adds the v0 option one long side on a wall)}
+  dining_chair: {mount: floor, sizes: [[0.55, 0.55, 1.0]], around: [dining_table, desk], priority: 4, rule: DIN-04}
+  kitchen_counter: {mount: floor, sizes: [[1.8, 0.65, 0.95], [1.5, 0.65, 0.95], [1.2, 0.65, 0.95]], wall: back, clearance: 0.75, priority: 0, rule: KIT-02/KIT-04}
+  stove: {mount: floor, sizes: [[0.9, 0.7, 0.95], [0.6, 0.65, 0.95]], wall: back, beside: kitchen_counter, clearance: 0.6, priority: 2, rule: KIT-07, note: free-standing range; a counter cooktop uses variants.stove_counter_inset}
+  refrigerator: {mount: floor, sizes: [[0.9, 0.8, 2.05], [0.75, 0.75, 1.95]], wall: back, clearance: 0.75, priority: 3, rule: KIT-11}
+  upper_cabinet: {mount: wall, sizes: [[1.2, 0.35, 0.7], [0.8, 0.35, 0.7]], z0: {current: 1.45, proposed: 1.5}, above: kitchen_counter, slide: {current: null, proposed: 0.1}, overhang: {current: null, proposed: 0.05}, priority: 6, rule: KIT-10, note: "proposed = counter 0.90 + 0.60; z0 is an envelope-stage value (the installation contracts set the final height)"}
+  range_hood: {mount: wall, sizes: [[0.7, 0.5, 0.5]], z0: {current: 1.55, proposed: 1.6}, above: stove, priority: 6, rule: KIT-09, note: proposed = counter 0.90 + 0.70; envelope-stage value}
+  toilet: {mount: floor, sizes: [[0.5, 0.8, 0.9]], wall: back, clearance: 0.5, priority: 0, rule: BTH-03}
+  bathroom_sink: {mount: floor, sizes: [[0.8, 0.55, 1.0], [0.6, 0.45, 1.0]], wall: back, clearance: 0.55, priority: 1, rule: BTH-04}
+  shower: {mount: floor, sizes: [[1.0, 1.0, 2.1], [0.9, 0.9, 2.1], [0.8, 0.8, 2.0]], wall: corner, clearance: 0.45, priority: 2, rule: BTH-06}
+  mirror: {mount: wall, sizes: [[0.6, 0.06, 0.8]], z0: 1.1, above: bathroom_sink, priority: 8, rule: BTH-05}
+  wall_tv: {mount: wall, sizes: [[1.2, 0.08, 0.7]], z0: {current: 1.0, proposed: 0.75}, above: tv_console, priority: 8, rule: LIV-03, note: proposed puts the screen centre at 1.10 (seated eye height); envelope-stage value}
+  ceiling_lamp: {mount: ceiling, sizes: [[0.5, 0.5, 0.3]], priority: 9, rule: LIV-13/BED-11}
+  television: {mount: surface, sizes: [[1.4, 0.3, 0.9], [1.0, 0.25, 0.7]], parent: tv_console, min_fill: 0.1, priority: 8, rule: LIV-03}
+  floor_lamp: {mount: floor, sizes: [[0.6, 0.6, 2.0], [0.4, 0.4, 1.7]], wall: corner, min_fill: 0.12, priority: 9, rule: LIV-12}
+  lamp: {mount: surface, sizes: [[0.45, 0.45, 0.9], [0.35, 0.35, 0.7]], parent: nightstand, min_fill: 0.25, priority: 8, rule: BED-06}
+  rug: {mount: cover, sizes: [[2.4, 1.7, 0.02], [2.2, 1.4, 0.02], [2.0, 1.2, 0.02], [1.6, 1.2, 0.02]], under: coffee_table, priority: 10, rule: LIV-15}
+  kitchen_sink: {feature: kitchen_sink_inset, mount: inset, parent: kitchen_counter, sizes: [[0.8, 0.5, 0.15], [0.6, 0.45, 0.15]], min_fill: 0.2, priority: 5, rule: KIT-06/KIT-08, note: placed after the floor pieces (priority 5)}
+
+# Entity-dependent variants of a semantic. `when: supported_by_counter` = the entity is supported by a kitchen_counter entity of
+# its room, or its layout_relation names a cooktop on the counter.
+variants:
+  stove_counter_inset:
+    semantic: stove
+    when: supported_by_counter
+    feature: counter_cooktop_inset
+    spec: {mount: inset, parent: kitchen_counter, sizes: [[0.9, 0.6, 0.15], [0.75, 0.55, 0.15], [0.6, 0.5, 0.15]], min_fill: 0.2, priority: 5, rule: KIT-02/KIT-09}
+
+# An inset is a thin layer on the parent's top. It is part of the counter, so window zones do not block it; a cooktop away from a
+# window and a sink under one are tried first (KIT-07, KIT-08). Insets are placed after the floor pieces. Its pose is a preference
+# for the support search: the chain does not get a size contract (_envelope_m) for it.
+inset:
+  layer_note: z0 = parent top, height from sizes (0.15)
+  lateral_step_m: 0.10
+  prep_counter_min_m: 0.60      # KIT-06 between sink and cooktop on one counter: preferred, not required
+
+# v1 soft targets (public-standard values). Reported by the audit as warnings or recorded here; never a reason to reject a pose.
+soft_targets:
+  - {rule: BTH-03, item: toilet, measure: centre_to_side_m, hard_current: 0.35, soft_v0: 0.40, soft_v1: 0.46, source: "IRC 15 in hard / NKBA 18 in"}
+  - {rule: BTH-03, item: toilet, measure: front_clear_m, hard_current: 0.45, soft_v0: 0.55, soft_v1: 0.76, source: "IRC 21 in hard / NKBA 30 in"}
+  - {rule: BTH-04, item: bathroom_sink, measure: front_clear_m, hard_current: 0.50, soft_v0: 0.60, soft_v1: 0.76, source: "IRC 21 in / NKBA 30 in"}
+  - {rule: BTH-04, item: bathroom_sink, measure: basin_centre_to_side_m, hard_current: 0.35, soft_v0: 0.40, soft_v1: 0.51, source: "IRC 15 in / NKBA 20 in"}
+  - {rule: BED-02, item: bed, measure: double_bed_both_sides_m, hard_current: 0.40, soft_v0: 0.60, soft_v1: 0.76, source: "dimensions.com 30 in"}
+  - {rule: BED-03, item: bed, measure: foot_clear_m, hard_current: 0.50, soft_v0: 0.60, soft_v1: 0.76, source: dimensions.com}
+  - {rule: KIT-07, item: stove, measure: burner_to_wooden_tall_unit_m, hard_current: 0.15, soft_v1: 0.20, source: "GB 50028-2006 (2020) 10.4.4, not checked against the original"}
+  - {rule: DIN-07, item: pendant_lamp, measure: bottom_above_table_m, hard_v0: [0.65, 0.85], hard_v1: [0.65, 0.91], soft_v1: [0.76, 0.91], source: "pendant guides 30-36 in"}
+  - {rule: LIV-16, item: picture, measure: above_sofa_back_m, soft_v0: [0.20, 0.30], soft_v1: [0.15, 0.25], source: "art hanging 6-10 in"}
+  - {rule: BAL-07, item: balcony_table_or_chair, measure: climbable_within_0.60_of_railing, soft_v1: forbid, source: "GB 50352-2019 6.7.3, GB 50096-2011 5.6.3"}
+  - {rule: GEN-12, item: climbable_furniture, measure: within_0.60_of_window_with_sill_below_0.90, soft_v1: forbid, source: "GB 50096-2011 5.8.1"}
+
+# Rule records of the first batch (what the profile `proposed` changes in the envelope layout and where).
+rules:
+  - {id: GEN-04, title: open connections are entrances, feature: open_connections_as_portals, effect: "entrance of the access check (no keep-out strip: an opening has no swing); the door-to-door passage check keeps using doors only (feature open_connections_in_passage, off)"}
+  - {id: DIN-11, title: dining table may stand with one long side on a wall, effect: "wall poses besides the centred ones (v0 判型: 一条长边靠墙); needed once open connections are portals"}
+  - {id: KIT-10b, title: wall cabinet slides along its counter, effect: "0.1 m steps, ends overhang <= 0.05, so the range hood above an inset cooktop and the cabinet share one counter"}
+  - {id: GEN-07, title: circulation follows the room audit, feature: access_reachability, effect: "use areas reachable along path_main (first) or path_min (hard) wide paths; door to door still body/carry radius"}
+  - {id: GEN-08, title: use areas reachable from an entrance, feature: access_reachability, effect: "checked in every room with at least one entrance (previously only rooms with two doors had any check)"}
+  - {id: KIT-02, title: counter cooktop is part of the counter run, feature: counter_cooktop_inset, effect: "no 0.9 m floor module beside the counter; range hood above the inset cooktop"}
+  - {id: KIT-06, title: sink and cooktop on one counter keep apart, feature: kitchen_sink_inset, effect: "insets never overlap; poses far from a sibling inset are tried first"}
+  - {id: KIT-10, title: upper cabinet height, effect: "z0 1.45 -> 1.50 (envelope stage only)"}
+  - {id: KIT-09, title: range hood height, effect: "z0 1.55 -> 1.60 (envelope stage only)"}
+  - {id: LIV-03, title: wall TV height, effect: "z0 1.0 -> 0.75 (envelope stage only)"}
+pending:
+  - "GEN-03: door swing as a quarter disc (the hinge side is only known after rendering)"
+  - "DIN-01: dining table size screen at selection (furnishing_suitability; owned by the asset-selection work)"
+  - "GEN-04b: open connections in the door-to-door passage check; needs fewer dining chairs in pass-through dining rooms first (8/42 rooms infeasible with 4 chairs)"
+  - "KIT-05: order along the run; KIT-12: work triangle"
+  - "BED-02: second side of a double bed"
+  - "new objects: curtain, washing machine, drying rack, pendant lamp"

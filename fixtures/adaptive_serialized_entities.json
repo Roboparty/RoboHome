@@ -1,0 +1,41 @@
+{
+  "entities": [
+    {
+      "entity_id": "media_console",
+      "room_id": "living",
+      "role": "cabinet",
+      "category": "media_console",
+      "requirements": {
+        "best_effort_furnishing": true
+      },
+      "procedural_kind": "media_console",
+      "layout_relation": "wall_flush_back",
+      "preferred_center_xy_m": [
+        10.224651162790698,
+        6.7592727272727275
+      ],
+      "preferred_yaw_deg": 0.0,
+      "wall_anchor": "S"
+    },
+    {
+      "entity_id": "living__reading_storage__01",
+      "room_id": "living",
+      "role": "cabinet",
+      "category": "bookcase",
+      "requirements": {
+        "native_asset_required": true,
+        "saved_layout_required": true,
+        "best_effort_furnishing": true
+      },
+      "procedural_kind": "bookcase",
+      "furnishing_function": "reading_storage",
+      "furnishing_program": "rhg.full-furnishing-program.v1",
+      "preferred_center_xy_m": [
+        8.141813953488372,
+        9.297272727272727
+      ],
+      "preferred_yaw_deg": 270.0,
+      "wall_anchor": "W"
+    }
+  ]
+}

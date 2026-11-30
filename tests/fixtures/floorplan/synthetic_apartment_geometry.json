@@ -1,0 +1,284 @@
+{
+  "source": "synthetic_hand_authored_opencv_replay_v1",
+  "image_sha256": "20369aa0524d6b4be3577442ddf7789f2226ac692dfc11a6dee6c106d2890e59",
+  "image_size_px": [
+    887,
+    690
+  ],
+  "opencv_wall_evidence": {
+    "threshold": "adaptive_gaussian_inverse",
+    "horizontal_line_count": 11,
+    "vertical_line_count": 13,
+    "opencv": "4.14.0"
+  },
+  "wall_lines_px": {
+    "horizontal": [
+      55.5,
+      55.5,
+      101.0,
+      355.5,
+      355.5,
+      355.5,
+      355.5,
+      444.0,
+      589.0,
+      634.5,
+      634.5
+    ],
+    "vertical": [
+      45.5,
+      45.5,
+      100.0,
+      187.0,
+      392.5,
+      472.5,
+      472.5,
+      486.0,
+      596.5,
+      654.0,
+      787.0,
+      841.5,
+      841.5
+    ]
+  },
+  "room_evidence": [
+    {
+      "room_id": "living",
+      "label": "客厅",
+      "room_type": "living_room",
+      "confidence": 1.0,
+      "confidence_defaulted": false,
+      "bbox_1000": [
+        112.74,
+        515.217,
+        532.469,
+        853.768
+      ],
+      "opencv_wall_snaps_px": {
+        "left": 100.0,
+        "top": 355.5,
+        "right": 472.5,
+        "bottom": 589.0
+      }
+    },
+    {
+      "room_id": "kitchen",
+      "label": "厨房",
+      "room_type": "kitchen",
+      "confidence": 1.0,
+      "confidence_defaulted": false,
+      "bbox_1000": [
+        532.469,
+        515.217,
+        886.359,
+        853.768
+      ],
+      "opencv_wall_snaps_px": {
+        "left": 472.5,
+        "top": 355.5,
+        "right": 787.0,
+        "bottom": 589.0
+      }
+    },
+    {
+      "room_id": "master",
+      "label": "主卧",
+      "room_type": "bedroom",
+      "confidence": 1.0,
+      "confidence_defaulted": false,
+      "bbox_1000": [
+        112.74,
+        144.928,
+        441.939,
+        515.217
+      ],
+      "opencv_wall_snaps_px": {
+        "left": 100.0,
+        "top": 101.0,
+        "right": 392.5,
+        "bottom": 355.5
+      }
+    },
+    {
+      "room_id": "study",
+      "label": "书房",
+      "room_type": "study",
+      "confidence": 1.0,
+      "confidence_defaulted": false,
+      "bbox_1000": [
+        441.939,
+        144.928,
+        672.379,
+        515.217
+      ],
+      "opencv_wall_snaps_px": {
+        "left": 392.5,
+        "top": 101.0,
+        "right": 596.5,
+        "bottom": 355.5
+      }
+    },
+    {
+      "room_id": "bath",
+      "label": "卫生间",
+      "room_type": "bathroom",
+      "confidence": 1.0,
+      "confidence_defaulted": false,
+      "bbox_1000": [
+        672.379,
+        144.928,
+        886.359,
+        515.217
+      ],
+      "opencv_wall_snaps_px": {
+        "left": 596.5,
+        "top": 101.0,
+        "right": 787.0,
+        "bottom": 355.5
+      }
+    }
+  ],
+  "floor_plan": {
+    "rooms": [
+      {
+        "room_id": "living",
+        "room_type": "living_room",
+        "bounds_m": [
+          0.0,
+          0.0,
+          5.102739726027397,
+          3.198630136986301
+        ]
+      },
+      {
+        "room_id": "kitchen",
+        "room_type": "kitchen",
+        "bounds_m": [
+          5.102739726027397,
+          0.0,
+          9.410958904109588,
+          3.198630136986301
+        ]
+      },
+      {
+        "room_id": "master",
+        "room_type": "master_bedroom",
+        "bounds_m": [
+          0.0,
+          3.198630136986301,
+          4.006849315068493,
+          6.684931506849315
+        ]
+      },
+      {
+        "room_id": "study",
+        "room_type": "study",
+        "bounds_m": [
+          4.006849315068493,
+          3.198630136986301,
+          6.801369863013698,
+          6.684931506849315
+        ]
+      },
+      {
+        "room_id": "bath",
+        "room_type": "bathroom",
+        "bounds_m": [
+          6.801369863013698,
+          3.198630136986301,
+          9.410958904109588,
+          6.684931506849315
+        ]
+      }
+    ],
+    "topology_adjacencies": [
+      {
+        "room_ids": [
+          "living",
+          "kitchen"
+        ],
+        "wall_orientation": "V",
+        "wall_line_m": 5.103,
+        "overlap_interval_m": [
+          0.0,
+          3.199
+        ]
+      },
+      {
+        "room_ids": [
+          "master",
+          "study"
+        ],
+        "wall_orientation": "V",
+        "wall_line_m": 4.007,
+        "overlap_interval_m": [
+          3.199,
+          6.685
+        ]
+      },
+      {
+        "room_ids": [
+          "study",
+          "bath"
+        ],
+        "wall_orientation": "V",
+        "wall_line_m": 6.801,
+        "overlap_interval_m": [
+          3.199,
+          6.685
+        ]
+      },
+      {
+        "room_ids": [
+          "living",
+          "master"
+        ],
+        "wall_orientation": "H",
+        "wall_line_m": 3.199,
+        "overlap_interval_m": [
+          0.0,
+          4.007
+        ]
+      },
+      {
+        "room_ids": [
+          "living",
+          "study"
+        ],
+        "wall_orientation": "H",
+        "wall_line_m": 3.199,
+        "overlap_interval_m": [
+          4.007,
+          5.103
+        ]
+      },
+      {
+        "room_ids": [
+          "kitchen",
+          "study"
+        ],
+        "wall_orientation": "H",
+        "wall_line_m": 3.199,
+        "overlap_interval_m": [
+          5.103,
+          6.801
+        ]
+      },
+      {
+        "room_ids": [
+          "kitchen",
+          "bath"
+        ],
+        "wall_orientation": "H",
+        "wall_line_m": 3.199,
+        "overlap_interval_m": [
+          6.801,
+          9.411
+        ]
+      }
+    ],
+    "image_input": {
+      "scale_m_per_pixel": 0.0136986301369863
+    }
+  }
+}

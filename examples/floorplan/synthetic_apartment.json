@@ -1,0 +1,33 @@
+{
+  "schema": "robohousegen.synthetic_floorplan_library.v1",
+  "provenance": {
+    "kind": "synthetic_hand_authored",
+    "description": "Original five-room apartment drawn for this repository. No external floorplan dataset or image was used."
+  },
+  "plans": [
+    {
+      "plan_id": "synthetic_apartment_v1",
+      "source": "synthetic_hand_authored",
+      "wall_thickness_m": 0.15,
+      "wall_height_m": 3.0,
+      "rooms": [
+        {"room_id": "living", "room_type": "living_room", "bounds_m": [0, 0, 5.1, 3.2]},
+        {"room_id": "kitchen", "room_type": "kitchen", "bounds_m": [5.1, 0, 9.4, 3.2]},
+        {"room_id": "master", "room_type": "master_bedroom", "bounds_m": [0, 3.2, 4.0, 6.7]},
+        {"room_id": "study", "room_type": "study", "bounds_m": [4.0, 3.2, 6.8, 6.7]},
+        {"room_id": "bath", "room_type": "bathroom", "bounds_m": [6.8, 3.2, 9.4, 6.7]}
+      ],
+      "doors": [
+        {"wall_orientation": "H", "wall_line_m": 3.2, "door_interval_m": [1.2, 2.1]},
+        {"wall_orientation": "H", "wall_line_m": 3.2, "door_interval_m": [5.3, 6.1]},
+        {"wall_orientation": "H", "wall_line_m": 3.2, "door_interval_m": [7.6, 8.4]},
+        {"wall_orientation": "V", "wall_line_m": 5.1, "door_interval_m": [1.1, 2.0]}
+      ],
+      "windows": [
+        {"wall_orientation": "H", "wall_line_m": 6.7, "window_interval_m": [1.1, 2.8]},
+        {"wall_orientation": "H", "wall_line_m": 0, "window_interval_m": [6.3, 8.1]},
+        {"wall_orientation": "V", "wall_line_m": 0, "window_interval_m": [0.7, 2.0]}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "schema": "rhg.style_sources.v1",
+  "retrieval_index": "${RHG_STYLE_INDEX}",
+  "appearance_index": "${RHG_STYLE_INDEX}"
+}
