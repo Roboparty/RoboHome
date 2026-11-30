@@ -9,6 +9,7 @@ by Haifeng Zhang<sup>†</sup>, Yuchen Wang<sup>‡</sup>, Yuchen Bian<sup>‡</
 [![Paper on arXiv](https://img.shields.io/badge/arXiv-2611.37700-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.37700)
 [![GitHub repository](https://img.shields.io/badge/GitHub-RoboHome-181717?logo=github&logoColor=white)](https://github.com/Roboparty/RoboHome)
 ![Hugging Face: Coming soon](https://img.shields.io/badge/Hugging_Face-Coming_soon-FFD21E?logo=huggingface&logoColor=white)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-356C82)](LICENSE)
 
 ## About
 
@@ -22,9 +23,52 @@ In these homes, RoboHome generates robot trajectories without human demonstratio
 
 ## Code
 
-The [scene generation code](src/) is available under the [Apache License 2.0](LICENSE). Start with the [installation and usage guide](USAGE.md) to configure the runtime and generate a scene with the [command-line launcher](scene_workflow.py). See the [examples](examples/) and [configuration reference](docs/configuration.md) for inputs and settings.
+This release contains the [scene generation pipeline](src/). Its [command-line launcher](scene_workflow.py) builds the walls and rooms from a floor plan, selects and places furniture, and produces a Blender scene with geometry and accessibility checks. The workflow saves robot task specifications alongside each scene; it does not execute the robot tasks shown in Figure 1.
 
-External datasets, asset libraries, and simulator runtimes are not included. See the [third-party notices](THIRD_PARTY_NOTICES.md) for their terms.
+### Install and configure
+
+The target platform is Ubuntu 22.04 (x86-64), with Python 3.10 for the supervisor and Python 3.11 inside the native runtime. Layout search runs on the CPU; rendering uses Blender 5.2.1 LTS and an NVIDIA GPU.
+
+```sh
+git clone https://github.com/Roboparty/RoboHome.git
+cd RoboHome
+python3.10 scene_workflow.py --help
+```
+
+To generate a furnished scene, first configure the native root filesystem (`RHG_ROOTFS`), Blender, the asset library and its lookup files as described in the [external data and configuration guide](USAGE.md#external-data-and-configuration). Then install the pinned packages from the repository root:
+
+```sh
+scripts/setup_env.sh python3.10 "$RHG_ROOTFS/usr/bin/python3.11"
+```
+
+The repository includes five hand-authored demonstration floor plans. It does **not** include the external asset catalog, RPLAN dataset, Blender, or native runtime. Image-based floor plans also need a local Qwen3-VL model and the [floor-plan dependencies](requirements-floorplan.txt).
+
+### Generate a scene
+
+With the runtime and assets configured, this example uses a bundled plan for a two-bedroom home with a kitchen, living room, and balcony. Use a fresh case directory for each run.
+
+```sh
+unset RHG_RPLAN_SEEDS
+CASE="$PWD/src/engine/runs/text-two-bedrooms"
+python3.10 scene_workflow.py build-shell --case "$CASE" --description "两室住宅，需要厨房、客厅和阳台"
+python3.10 scene_workflow.py prepare --case "$CASE"
+python3.10 scene_workflow.py execute --case "$CASE"
+python3.10 scene_workflow.py audit --case "$CASE"
+python3.10 scene_workflow.py render --case "$CASE"
+```
+
+Open `$CASE/execution_summary.json` and check `exit_code`, `final_output`, and the audit warnings. A successful generation run is not evidence that a robot completed a task. For image input, optional OVRTX path tracing, or stricter audit checks, see the [usage guide](USAGE.md#generate-a-scene) and [configuration reference](docs/configuration.md).
+
+### Tools and documentation
+
+| Task | Where to start |
+| --- | --- |
+| Try an input or bring your own floor plans | [Examples](examples/) and [external floor-plan libraries](tools/rplan_library/README.md) |
+| Understand how furniture is placed and rooms stay accessible | [Envelope layout](docs/envelope-layout.md), [window rules](docs/window-rules.md), and [passability](docs/passability.md) |
+| Generate scenes in batches or prepare assets | [Collection tools](tools/collection/README.md) and [asset curation](tools/asset_curation/README.md) |
+| Evaluate scenes or test a code change | [Evaluation scripts](paper_eval/README.md), [regression tests](tests/), and [development checks](USAGE.md#development-checks) |
+
+The code is licensed under [Apache 2.0](LICENSE). External assets and datasets retain their own licenses; see the [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## Citation
 
