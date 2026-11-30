@@ -40,15 +40,7 @@ The script installs packages into `src/engine/supervisor_site`, `src/engine/runt
 
 ## External data and configuration
 
-The external asset catalog and scene data are separate from this source release. Once the dataset is public, use the following commands to download the subsets you need:
-
-```sh
-python3 -m pip install huggingface_hub
-hf download RoboParty/RoboHome --repo-type dataset --local-dir external/robohome --include 'assets/catalog/**' 'scenes/manifests/**'
-hf download RoboParty/RoboHome --repo-type dataset --local-dir external/robohome --include 'assets/archives/public/**'
-```
-
-Pin `--revision` for reproducibility. Join split archives in filename order and verify their SHA256 manifest before extraction. Per-asset licenses are recorded in the dataset catalog; generated scenes inherit the terms of their constituent assets.
+The external asset catalog and generated scene dataset are not included in this code release. To generate a furnished scene, configure a local asset library and the inputs below. Licenses are recorded per asset in the catalog; generated scenes inherit the terms of their constituent assets.
 
 Set the data locations for your installation. These examples use directories you create; they do not download the native runtime or asset metadata:
 

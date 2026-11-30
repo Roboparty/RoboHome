@@ -19,7 +19,7 @@
 
 ## Data not included (each keeps its own terms)
 
-- **Robohome asset library and published scenes** — Hugging Face `RoboParty/RoboHome` (https://huggingface.co/datasets/RoboParty/RoboHome); licences are per asset, listed in `assets/catalog/items.csv`.
+- **RoboHome asset library and generated scenes:** not bundled with the source code. Licences are per asset, listed in `assets/catalog/items.csv` in the external catalog.
 
 - **HSSD** (Habitat Synthetic Scenes Dataset) — CC BY-NC 4.0 (non-commercial). https://huggingface.co/datasets/hssd/hssd-hab
 - **RPLAN** — research-only data-use agreement; redistribution in whole or in part is prohibited. Request access via https://ustc-gcl-f.github.io/projects/DeepLayout/index. Regression fixtures recorded on RPLAN-derived houses are not distributed either; the tests that replay them are skipped (see `fixtures/README.md`).

@@ -25,6 +25,24 @@ In these homes, RoboHome generates robot trajectories without human demonstratio
 
 This release contains the [scene generation pipeline](src/). Its [command-line launcher](scene_workflow.py) builds the walls and rooms from a floor plan, selects and places furniture, and produces a Blender scene with geometry and accessibility checks. The workflow saves robot task specifications alongside each scene; it does not execute the robot tasks shown in Figure 1.
 
+### Project structure
+
+```text
+scene_workflow.py    Command-line entry point
+src/                 Scene generation, layout, rendering, and audit code
+  engine/            Native engine and configuration
+  assets/            Bundled floor textures and window backdrops
+  input/             External index configuration
+scripts/             Environment setup
+requirements/        Pinned Python dependencies
+examples/            Example inputs
+tools/               Batch collection, floor-plan preparation, and asset curation
+tests/               Regression tests and synthetic fixtures
+paper_eval/          Evaluation scripts used in the paper
+docs/                Technical documentation
+project_page/        Project website and media
+```
+
 ### Install and configure
 
 The target platform is Ubuntu 22.04 (x86-64), with Python 3.10 for the supervisor and Python 3.11 inside the native runtime. Layout search runs on the CPU; rendering uses Blender 5.2.1 LTS and an NVIDIA GPU.
@@ -35,13 +53,28 @@ cd RoboHome
 python3.10 scene_workflow.py --help
 ```
 
-To generate a furnished scene, first configure the native root filesystem (`RHG_ROOTFS`), Blender, the asset library and its lookup files as described in the [external data and configuration guide](USAGE.md#external-data-and-configuration). Then install the pinned packages from the repository root:
+### External data and configuration
+
+The repository includes five hand-authored demonstration floor plans, floor textures, and window backdrops, but not the furniture library or generated scene dataset. Cloning the code is enough to inspect the CLI; generating a furnished home also requires Blender, the native runtime, and the asset inputs below. RPLAN data is not bundled or needed for the demonstration plans.
+
+| Environment variable | What to provide |
+| --- | --- |
+| `RHG_BLENDER` | Path to the Blender executable |
+| `RHG_ROOTFS` | Native root filesystem containing `usr/bin/python3.11` |
+| `RHG_LIBRARY_ROOT` | Asset library directory containing `models/` and `registry/` |
+| `RHG_RUNTIME_TEMPLATE` | Runtime JSON with `blender`, `library_root`, and `annotation_index` |
+| `RHG_PREPARED_ASSET_POOL` | Prepared asset SQLite database and its matching `.receipt.json` alongside it |
+| `RHG_COLLISION_FRAME_MAPPINGS` | Collision-frame mappings JSON |
+| `RHG_RPLAN_SEEDS` | Optional external floor-plan library; leave unset to use the bundled plans |
+| `RHG_FLOORPLAN_VLM_MODEL` | Local Qwen3-VL model directory; needed only for image input |
+
+Set these paths to existing local files and directories; the [usage guide](USAGE.md#external-data-and-configuration) includes an example. Then install the pinned packages from the repository root:
 
 ```sh
 scripts/setup_env.sh python3.10 "$RHG_ROOTFS/usr/bin/python3.11"
 ```
 
-The repository includes five hand-authored demonstration floor plans. It does **not** include the external asset catalog, RPLAN dataset, Blender, or native runtime. Image-based floor plans also need a local Qwen3-VL model and the [floor-plan dependencies](requirements-floorplan.txt).
+For image input, also install the [floor-plan dependencies](requirements-floorplan.txt).
 
 ### Generate a scene
 
