@@ -10,7 +10,13 @@ by Haifeng Zhang, Yuchen Wang, Yuchen Bian, Ningze Qi, Shengze Xu, Qizhao Geng, 
 
 ## About
 
-RoboHome turns real residential floor plans into furnished simulation scenes that robots can navigate. In these homes, it generates trajectories for tasks that combine moving between rooms with manipulating objects, without requiring human demonstrations.
+RoboHome turns real residential floor plans into furnished simulation environments. It places furniture at its original size, checks which rooms a robot can reach from the entrance, and leaves enough space to open doors and drawers.
+
+In these homes, RoboHome generates robot trajectories without human demonstrations. For example, a robot picks up a box from the hallway floor, carries it through a bedroom doorway, and sets it on a low table. Task programs use motion references from generated videos, and the simulator replays the trajectories to check that the robot can complete them.
+
+![Generated homes and furniture on the left, a furnished home in the center, and robot task sequences on the right.](docs/media/paper/teaser.webp)
+
+*Figure 1. RoboHome generates both the homes and the trajectories shown here. The right panel shows the Unitree G1, RoboParty RP1, and wheeled dual-arm Luna interacting with household objects.*
 
 ## Code
 
