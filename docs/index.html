@@ -1,20 +1,291 @@
 <!doctype html>
-<html lang='en'>
+<html lang="en">
 <head>
-  <meta charset='utf-8'>
-  <meta name='viewport' content='width=device-width, initial-scale=1'>
-  <title>RoboHome | Project Page</title>
-  <link rel='stylesheet' href='./css/site.css'>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboHome: Whole-Home Simulation Scene and Data Generation for Embodied Long-Horizon Loco-Manipulation</title>
+<meta name="description" content="RoboHome turns real floor plans into furnished, interactive whole-home simulation scenes: every asset at its original size, every passage checked at robot size, ready for Isaac Sim.">
+<meta property="og:title" content="RoboHome · Whole homes, built for robots">
+<meta property="og:description" content="From real floor plans to interactive whole-home simulation scenes.">
+<meta property="og:image" content="https://roboparty.github.io/RoboHome/media/img/film_cover_poster_en.webp">
+<meta name="theme-color" content="#fbfbfd">
+<link rel="stylesheet" href="assets/fonts/inter.css">
+<link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
-  <main>
-    <h1>RoboHome</h1>
-    <p>Whole-Home Simulation Scene and Data Generation for Embodied Long-Horizon Loco-Manipulation</p>
-    <p>The full project page is coming soon.</p>
-    <nav aria-label='Project resources'>
-      <a href='https://arxiv.org/abs/2611.37700'>Read the paper</a>
-      <a href='https://github.com/Roboparty/RoboHome'>GitHub repository</a>
-    </nav>
-  </main>
+<a class="skip" href="#overview">Skip to content</a>
+
+<header class="nav" id="nav">
+  <!-- RoboParty Lab logo (brand file ROBOPARTY-LAB, brand blue) -->
+  <a class="lab nav-lab" href="https://github.com/Roboparty"><img src="assets/brand/roboparty_lab.svg" alt="RoboParty Lab"></a>
+  <span class="nav-divider" aria-hidden="true"></span>
+  <a class="nav-mark" href="#top" aria-label="RoboHome, back to top"><img src="media/img/wordmark.webp" width="1980" height="350" alt="RoboHome"></a>
+  <nav class="nav-sections" aria-label="Sections">
+    <a href="#overview">Overview</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#cite">Citation</a>
+  </nav>
+</header>
+
+<main>
+<!-- the posters' layout: the name as in the paper's Fig. 1, one line, and the dedicated render of the home mid-generation -->
+<section class="hero" id="top">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <a class="lab hero-lab" href="https://github.com/Roboparty"><img src="assets/brand/roboparty_lab.svg" alt="RoboParty Lab"></a>
+      <h1 class="hero-mark"><img src="media/img/wordmark.webp" width="1980" height="350" alt="RoboHome"></h1>
+      <p class="tagline">Whole homes, built for robots</p>
+      <p class="subline">From real floor plans to interactive whole-home simulation scenes</p>
+      <div class="links">
+        <a class="btn primary" href="#film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Watch the film</a>
+        <a class="btn" href="https://arxiv.org/abs/2611.37700">Paper</a>
+        <a class="btn" href="https://github.com/Roboparty/RoboHome#code">GitHub <em>Code soon</em></a>
+      </div>
+    </div>
+    <figure class="hero-render">
+      <img src="media/img/hero_render_2000.webp"
+           srcset="media/img/hero_render_1200.webp 1200w, media/img/hero_render_2000.webp 2000w"
+           sizes="(max-width: 1040px) 100vw, 60vw" width="2000" height="1796"
+           alt="The show home mid-generation: photoreal rooms at the lower left; at the upper right the same rooms still in clay, each piece of furniture a glass envelope with glowing edges.">
+    </figure>
+  </div>
+  <div class="paper-line">
+    <p class="paper-title">RoboHome: Whole-Home Simulation Scene and Data Generation for Embodied Long-Horizon Loco-Manipulation</p>
+    <p class="authors">Haifeng Zhang, Yuchen Wang, Yuchen Bian, Ningze Qi, Shengze Xu, Qizhao Geng, Haoyang Luo, Hanbing Zhang, Qimai Yan, Zhexiong Wang, Zengxiang Huang, Rui Song, Jianjie Chen, Guangxin Yang, Junhan Sun, and Qiaozhi Wang</p>
+  </div>
+</section>
+
+<section class="section film" id="film" aria-label="Film">
+  <div class="wrap">
+    <figure class="film-card">
+      <video id="film-video" controls preload="none" poster="media/img/film_cover_poster_en.webp" src="media/video/robohome_film_light.mp4"></video>
+      <figcaption>Robot clips in the film are sped up; the speed is shown on each panel.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="overview">
+  <div class="wrap narrow center">
+    <p class="eyebrow">Overview</p>
+    <h2>A whole home, not a single room.</h2>
+    <!-- text, numbers and figures from the paper -->
+    <p class="lead">Robots need homes they can actually move through. RoboHome furnishes real floor plans with assets at
+      their original size, keeps a robot-sized passage from the entrance to every room, and exports each home ready for
+      Isaac Sim, with doors, cabinets and drawers that open.</p>
+  </div>
+  <div class="wrap">
+    <div class="kpis" role="list" aria-label="Key numbers from the paper">
+      <div class="kpi" role="listitem"><span class="kpi-v">20K+</span><span class="kpi-l">Whole-home scenes</span>
+        <span class="kpi-c">On real floor plans</span></div>
+      <div class="kpi" role="listitem"><span class="kpi-v">120K+</span><span class="kpi-l">3D assets</span>
+        <span class="kpi-c">Placed at their original size</span></div>
+      <div class="kpi" role="listitem"><span class="kpi-v">91.7%</span><span class="kpi-l">Attempts that save a scene</span>
+        <span class="kpi-c">28.3 and 43.3 points above Holodeck and EmbodiedGen V2</span></div>
+      <div class="kpi" role="listitem"><span class="kpi-v">0.2%</span><span class="kpi-l">Colliding objects</span>
+        <span class="kpi-c">15.9% for EmbodiedGen V2</span></div>
+    </div>
+    <figure class="paper-fig">
+      <img src="media/paper/teaser.webp" width="1983" height="752" loading="lazy"
+           alt="RoboHome overview: 20K+ whole-home scenes and 120K+ furniture assets on the left, a generated home with its rooms in the centre, robots working in these scenes on the right.">
+      <figcaption><b>RoboHome overview</b> (paper Fig. 1). Whole-home scenes generated at scale from real floor plans and
+        original-scale assets; a generated home whose rooms are interactive and reachable from the entrance; robots at
+        work in these homes.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section alt" id="method">
+  <div class="wrap narrow center">
+    <p class="eyebrow">Method</p>
+    <h2>From a real floor plan to a simulation-ready home.</h2>
+    <p class="lead">One home, followed through every step. The walls and the asset sizes never change; only the choice of
+      assets and where they go.</p>
+  </div>
+  <div class="wrap scrolly">
+    <div class="scrolly-media">
+      <div class="stage" id="stage">
+        <video data-step="1" muted loop playsinline preload="none" poster="media/loops_light/c1_inputs.webp" data-src="media/loops_light/c1_inputs.mp4"></video>
+        <video data-step="2" muted loop playsinline preload="none" poster="media/loops_light/c2_requirements.webp" data-src="media/loops_light/c2_requirements.mp4"></video>
+        <video data-step="3" muted loop playsinline preload="none" poster="media/loops_light/c3_assets.webp" data-src="media/loops_light/c3_assets.mp4"></video>
+        <video data-step="4" muted loop playsinline preload="none" poster="media/loops_light/c4_envelopes.webp" data-src="media/loops_light/c4_envelopes.mp4"></video>
+        <video data-step="5" muted loop playsinline preload="none" poster="media/loops_light/c5_search.webp" data-src="media/loops_light/c5_search.mp4"></video>
+        <video data-step="6" muted loop playsinline preload="none" poster="media/loops_light/c6_meshes.webp" data-src="media/loops_light/c6_meshes.mp4"></video>
+        <video data-step="7" muted loop playsinline preload="none" poster="media/loops_light/c7_output.webp" data-src="media/loops_light/c7_output.mp4"></video>
+      </div>
+      <p class="stage-caption" id="stage-caption" aria-live="polite"></p>
+    </div>
+    <ol class="steps">
+      <li class="step" data-step="1"><h3>Real floor plan, task and robot</h3>
+        <p>The house comes from a real floor plan, normalized to metric scale; its structure then stays fixed.</p></li>
+      <li class="step" data-step="2"><h3>Room functions</h3>
+        <p>Every room gets a function list (sleeping, storage, dining, cooking, bathing), and the task adds the objects it
+          needs.</p></li>
+      <li class="step" data-step="3"><h3>Native-scale assets</h3>
+        <p>Candidates are retrieved by category, size and appearance, and checked for original size, functional front
+          and support. No asset is ever rescaled.</p></li>
+      <li class="step" data-step="4"><h3>Semantic envelopes</h3>
+        <p>Envelopes lay out each room first, keeping use zones, door clearances and a robot-sized passage from the
+          entrance.</p></li>
+      <li class="step" data-step="5"><h3>Joint asset and pose search</h3>
+        <p>Real assets and their poses are searched together; a conflict backtracks the pose or swaps the asset.</p></li>
+      <li class="step" data-step="6"><h3>Envelopes become real meshes</h3>
+        <p>The selected meshes replace the envelopes, and the whole home is assembled.</p></li>
+      <li class="step" data-step="7"><h3>Ready for Isaac Sim</h3>
+        <p>The saved scene is checked again and exported with semantics, articulation and support relations.</p></li>
+    </ol>
+  </div>
+  <div class="wrap">
+    <figure class="compare" id="compare-slider">
+      <div class="compare-frame">
+        <img src="media/img/compare_meshes_light.webp" alt="The furnished show home as real meshes" loading="lazy">
+        <div class="compare-before"><img src="media/img/compare_envelopes_light.webp" alt="The same home as semantic envelopes" loading="lazy"></div>
+        <div class="compare-handle" aria-hidden="true"></div>
+        <input type="range" min="0" max="100" value="50" aria-label="Drag to compare semantic envelopes and real meshes">
+        <span class="compare-label l">Semantic envelopes</span><span class="compare-label r">Real meshes</span>
+      </div>
+      <figcaption>Drag to compare the envelope layout with the assembled home (same camera).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="results">
+  <div class="wrap narrow center">
+    <p class="eyebrow">Results</p>
+    <h2>More homes, built right.</h2>
+    <p class="lead">Every method gets the same 20 real floor plans with three seeds: 60 attempts of up to 90 minutes each.
+      RoboHome saves 55 scenes, Holodeck 38, EmbodiedGen V2 29, and SceneSmith none.</p>
+  </div>
+  <div class="wrap">
+    <div class="table-wrap compact">
+      <table class="results metrics">
+        <caption><b>Objective metrics of whole-home scenes</b> (%), averaged over the scenes each method generated. A
+          dimension score (italic) averages its metrics, lower-is-better ones complemented first. Bold: best; underline:
+          second best.</caption>
+        <thead><tr><th>Metric</th><th>Holodeck</th><th>EmbodiedGen V2</th><th class="o">RoboHome</th></tr></thead>
+        <tbody>
+          <tr><td>Generated scenes (of 60)</td><td><u>38</u></td><td>29</td><td class="o"><b>55</b></td></tr>
+          <tr class="dim"><td><i>Functional completeness</i></td><td><u><i>67.7</i></u></td><td><i>56.9</i></td><td class="o"><b><i>91.6</i></b></td></tr>
+          <tr><td class="ind">Requirement coverage <i>C</i><sub>req</sub> ↑</td><td><u>76.3</u></td><td>58.9</td><td class="o"><b>91.7</b></td></tr>
+          <tr><td class="ind">Function coverage <i>C</i><sub>func</sub> ↑</td><td><u>59.1</u></td><td>54.9</td><td class="o"><b>91.6</b></td></tr>
+          <tr class="dim"><td><i>Layout plausibility</i></td><td><u><i>71.1</i></u></td><td><i>56.5</i></td><td class="o"><b><i>93.9</i></b></td></tr>
+          <tr><td class="ind">Relation satisfaction <i>R</i><sub>rel</sub> ↑</td><td><u>71.1</u></td><td>56.5</td><td class="o"><b>93.9</b></td></tr>
+          <tr class="dim"><td><i>Usability</i></td><td><u><i>75.7</i></u></td><td><i>61.5</i></td><td class="o"><b><i>85.4</i></b></td></tr>
+          <tr><td class="ind">Room reachability <i>R</i><sub>room</sub> ↑</td><td><u>95.5</u></td><td>70.9</td><td class="o"><b>97.7</b></td></tr>
+          <tr><td class="ind">Usage-zone reachability <i>R</i><sub>use</sub> ↑</td><td><u>55.9</u></td><td>52.2</td><td class="o"><b>73.2</b></td></tr>
+          <tr class="dim"><td><i>Geometric validity</i></td><td><u><i>85.6</i></u></td><td><i>84.9</i></td><td class="o"><b><i>99.1</i></b></td></tr>
+          <tr><td class="ind">Collision rate <i>P</i><sub>col</sub> ↓</td><td><u>7.1</u><sup>*</sup></td><td>15.9</td><td class="o"><b>0.2</b></td></tr>
+          <tr><td class="ind">Out-of-bound rate <i>P</i><sub>out</sub> ↓</td><td><u>0.8</u></td><td>6.3</td><td class="o"><b>0.0</b></td></tr>
+          <tr><td class="ind">Valid support <i>S</i><sub>sup</sub> ↑</td><td>64.6<sup>*</sup></td><td><u>76.9</u></td><td class="o"><b>97.6</b></td></tr>
+        </tbody>
+      </table>
+      <p class="table-notes"><sup>*</sup>Holodeck’s native AI2-THOR assets partly lack collision and support evidence:
+        <i>P</i><sub>col</sub> covers only the checkable subset, and objects without evidence count as invalid in
+        <i>S</i><sub>sup</sub>.</p>
+    </div>
+
+    <figure class="paper-fig">
+      <img src="media/paper/qualitative.webp" width="2000" height="949" loading="lazy"
+           alt="The same three-bedroom input generated by Holodeck, EmbodiedGen V2 and RoboHome: top view, bird's-eye view and four interior views each.">
+      <figcaption><b>The same input, three methods.</b> Top, bird’s-eye and four interior views per method. RoboHome keeps
+        furniture at its original size along the walls, groups it by function, and connects the room doors by
+        passages.</figcaption>
+    </figure>
+
+    <h3 class="sub center">How RoboHome compares</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Resource / method</th><th>Floor-plan source</th><th>Scope</th><th>Sim-ready</th><th>Interactive articulation</th><th>Original scale</th><th>Robot traversal</th><th>Scale / layout approach</th></tr></thead>
+        <tbody>
+          <tr class="group"><td colspan="8">Recent released scene datasets</td></tr>
+          <tr><td>LIVIN</td><td>Real</td><td>Whole home</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="n">✗</td><td>30 homes</td></tr>
+          <tr><td>RoboCasa365</td><td>Designed</td><td>Single room</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="n">✗</td><td>2.5K rooms</td></tr>
+          <tr><td>MolmoSpaces</td><td>Synthetic</td><td>Mixed</td><td class="y">✓</td><td class="y">✓</td><td class="p">◐</td><td class="n">✗</td><td>230K+ homes / rooms</td></tr>
+          <tr><td>HomeWorld</td><td>Synthetic</td><td>Whole home</td><td class="p">◐</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td>5K homes</td></tr>
+          <tr class="ours"><td>RoboHome (ours)</td><td>RPLAN</td><td>Whole home</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>20K+ whole-home scenes</td></tr>
+          <tr class="group"><td colspan="8">Recent scene generation methods</td></tr>
+          <tr><td>SceneSmith</td><td>LLM-generated</td><td>Whole home</td><td class="y">✓</td><td class="y">✓</td><td class="n">✗</td><td class="p">◐</td><td>Multi-agent</td></tr>
+          <tr><td>SAGE</td><td>LLM-generated</td><td>Single room</td><td class="y">✓</td><td class="p">◐</td><td class="n">✗</td><td class="n">✗</td><td>Agent</td></tr>
+          <tr><td>EmbodiedGen V2</td><td>Infinigen-generated</td><td>Whole home</td><td class="y">✓</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td>Constraint solving + rescaling</td></tr>
+          <tr><td>HomeWorld</td><td>Fine-tuned LLM</td><td>Whole home</td><td class="p">◐</td><td class="n">✗</td><td class="n">✗</td><td class="n">✗</td><td>Image-generation placement</td></tr>
+          <tr class="ours"><td>RoboHome (ours)</td><td>RPLAN</td><td>Whole home</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>Envelope pre-layout + joint search</td></tr>
+        </tbody>
+      </table>
+      <p class="table-notes">✓ supported · ✗ not supported · ◐ partially supported. “Original scale”: assets are not
+        rescaled to model-estimated sizes. “Robot traversal”: doorways and entrance connectivity are checked with the
+        robot’s dimensions.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="gallery">
+  <div class="wrap">
+    <div class="center">
+      <p class="eyebrow">Gallery</p>
+      <h2>Generated homes, rooms and assets.</h2>
+      <div class="tabs" role="tablist" aria-label="Gallery">
+        <button role="tab" aria-selected="true" data-tab="homes">Homes</button>
+        <button role="tab" aria-selected="false" data-tab="rooms">Rooms</button>
+        <button role="tab" aria-selected="false" data-tab="assets">Assets</button>
+      </div>
+    </div>
+    <div class="filters" id="room-filters" hidden></div>
+    <div class="gallery" id="gallery-grid" aria-live="polite"></div>
+  </div>
+  <dialog class="lightbox" id="lightbox" aria-label="Image viewer">
+    <button class="lb-close" type="button" aria-label="Close">×</button>
+    <img alt="">
+    <p class="lb-caption"></p>
+  </dialog>
+</section>
+
+<section class="section" id="robots">
+  <div class="wrap narrow center">
+    <p class="eyebrow">Built for robots</p>
+    <h2>Every passage, checked at robot size.</h2>
+    <p class="lead">Doorways and corridors are checked with the robot’s own dimensions from the entrance, so humanoids and
+      wheeled robots move through the same generated homes.</p>
+  </div>
+  <div class="wrap robots">
+    <figure class="robot"><div class="robot-media"><video muted loop playsinline preload="none" poster="media/img/robot_rp1.webp" data-src="media/video/robot_loop_rp1.mp4" aria-label="RoboParty RP1 drops a bottle into the bin in a generated home, at 3x speed"></video><span class="speed" aria-hidden="true">×3</span></div><figcaption>RoboParty RP1</figcaption></figure>
+    <figure class="robot"><div class="robot-media"><video muted loop playsinline preload="none" poster="media/img/robot_g1.webp" data-src="media/video/robot_loop_g1.mp4" aria-label="Unitree G1 puts a bottle into the fridge in the kitchen of a generated home, at 3x speed"></video><span class="speed" aria-hidden="true">×3</span></div><figcaption>Unitree G1</figcaption></figure>
+    <figure class="robot"><div class="robot-media"><video muted loop playsinline preload="none" poster="media/img/robot_luna.webp" data-src="media/video/robot_loop_luna.mp4" aria-label="Luna puts fruit into the box on the dining table of a generated home, at 3x speed"></video><span class="speed" aria-hidden="true">×3</span></div><figcaption>Luna</figcaption></figure>
+  </div>
+</section>
+
+<section class="section alt" id="cite">
+  <div class="wrap narrow">
+    <div class="release">
+      <p><b>Release.</b> After licensing review: the scenes as loadable USD files, with a per-object JSON manifest.</p>
+      <a class="btn soon" aria-disabled="true">Download<em>soon</em></a>
+    </div>
+    <h2 class="center">Citation</h2>
+    <div class="bibtex">
+      <button class="copy" type="button" data-copy="bibtex-text">Copy</button>
+<pre id="bibtex-text">@article{zhang2026robohome,
+  title   = {{RoboHome}: Whole-Home Simulation Scene and Data Generation for Embodied Long-Horizon Loco-Manipulation},
+  author  = {Zhang, Haifeng and Wang, Yuchen and Bian, Yuchen and Qi, Ningze and
+             Xu, Shengze and Geng, Qizhao and Luo, Haoyang and Zhang, Hanbing and
+             Yan, Qimai and Wang, Zhexiong and Huang, Zengxiang and Song, Rui and
+             Chen, Jianjie and Yang, Guangxin and Sun, Junhan and Wang, Qiaozhi},
+  journal = {arXiv preprint arXiv:2611.37700},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2611.37700}
+}</pre>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <a class="lab" href="https://github.com/Roboparty"><img src="assets/brand/roboparty_lab.svg" alt="RoboParty Lab"></a>
+    <p>© 2026 the RoboHome authors.</p>
+    <a href="#top">Back to top</a>
+  </div>
+</footer>
+<script src="media/manifest.js"></script>
+<script src="assets/js/main.js"></script>
 </body>
 </html>

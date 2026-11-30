@@ -2,7 +2,7 @@
 
 Official project page for RoboHome.
 
-[![Project Page (coming soon)](https://img.shields.io/badge/Project_Page-coming_soon-276749?logo=githubpages&logoColor=white)](https://roboparty.github.io/RoboHome/)
+[![Open the project page](https://img.shields.io/badge/Project_Page-RoboHome-276749?logo=githubpages&logoColor=white)](https://roboparty.github.io/RoboHome/)
 [![Paper on arXiv](https://img.shields.io/badge/arXiv-2611.37700-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.37700)
 [![GitHub repository](https://img.shields.io/badge/GitHub-RoboHome-181717?logo=github&logoColor=white)](https://github.com/Roboparty/RoboHome)
 
