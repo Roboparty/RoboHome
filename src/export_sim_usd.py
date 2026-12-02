@@ -196,10 +196,17 @@ def _upward_deck_z(
                 bin_area: dict[int, float] = {}
                 for b, a in zip(bins, ua):
                     bin_area[int(b)] = bin_area.get(int(b), 0.0) + float(a)
-                max_area = max(bin_area.values())
-                # Choose the highest dominant horizontal layer (>=45% of peak bin area)
-                # so an exposed countertop slab is never averaged down with a hidden cabinet top beneath it.
-                best_bin = max(b for b, a in bin_area.items() if a >= 0.45 * max_area)
+                # Anchor on the largest-area planar deck first (preserves primary desk under a smaller upper hutch),
+                # then promote only within a tight countertop-slab neighborhood (<= 45 mm above peak) so an exposed
+                # countertop slab is never averaged down with a hidden cabinet top directly underneath it.
+                peak_bin = max(bin_area, key=bin_area.get)
+                peak_area = bin_area[peak_bin]
+                max_slab_bins = max(1, int(math.ceil(0.045 / fine_bin)))
+                nearby = [
+                    b for b, a in bin_area.items()
+                    if peak_bin <= b <= peak_bin + max_slab_bins and a >= 0.45 * peak_area
+                ]
+                best_bin = max(nearby) if nearby else peak_bin
                 band_lo = z_min + (best_bin - 0.25) * fine_bin
                 band_hi = z_min + (best_bin + 1.25) * fine_bin
                 in_band = use_mask & (z_cent >= band_lo) & (z_cent <= band_hi)
