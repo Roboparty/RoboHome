@@ -175,6 +175,8 @@ def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, widt
                    ovrtx_clutter=None, ovrtx_auto_clutter=False,
                    ovrtx_clutter_closeups=False, ovrtx_practical_lamps=False,
                    ovrtx_hdri_preset=None, ovrtx_dof_fstop=None,
+                   ovrtx_auto_curtains=None, ovrtx_door_open_deg=None,
+                   ovrtx_door_frames=None,
                    profile='presentation', views=None):
     command = [str(ovrtx_python), '-B', str(OVRTX_SCRIPT),
                '--export', str(export_dir), '--manifest', str(manifest),
@@ -207,6 +209,14 @@ def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, widt
         command.append('--practical-lamps')
     if ovrtx_dof_fstop is not None:
         command.extend(['--dof-fstop', str(float(ovrtx_dof_fstop))])
+    if ovrtx_auto_curtains is True:
+        command.append('--auto-curtains')
+    elif ovrtx_auto_curtains is False:
+        command.append('--no-auto-curtains')
+    if ovrtx_door_open_deg is not None:
+        command.extend(['--door-open-deg', str(float(ovrtx_door_open_deg))])
+    if ovrtx_door_frames is True:
+        command.append('--door-frames')
     if views is not None:
         command.extend(['--views', ','.join(_normalize_views(views))])
     return command
@@ -300,7 +310,9 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                 ovrtx_randomize_split=None, ovrtx_wb_gains=None,
                 ovrtx_clutter=None, ovrtx_auto_clutter=False,
                 ovrtx_clutter_closeups=False, ovrtx_practical_lamps=False,
-                ovrtx_hdri_preset=None, ovrtx_dof_fstop=None):
+                ovrtx_hdri_preset=None, ovrtx_dof_fstop=None,
+                ovrtx_auto_curtains=None, ovrtx_door_open_deg=None,
+                ovrtx_door_frames=None):
     """Render a verified case and return a process-style status code."""
     if renderer not in RENDERERS:
         choices = ', '.join(RENDERERS)
@@ -381,6 +393,9 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                     ovrtx_clutter_closeups=ovrtx_clutter_closeups,
                     ovrtx_practical_lamps=ovrtx_practical_lamps,
                     ovrtx_hdri_preset=ovrtx_hdri_preset, ovrtx_dof_fstop=ovrtx_dof_fstop,
+                    ovrtx_auto_curtains=ovrtx_auto_curtains,
+                    ovrtx_door_open_deg=ovrtx_door_open_deg,
+                    ovrtx_door_frames=ovrtx_door_frames,
                     profile=profile, views=views,
                 )
                 with _timed_phase(summary, 'ovrtx_s'):
@@ -494,6 +509,10 @@ def main(argv=None):
     parser.add_argument('--ovrtx-practical-lamps', action='store_true', help='Enable warm 2750K practical lamp lights in OVRTX')
     parser.add_argument('--ovrtx-hdri-preset', help='Optional CC0 Poly Haven HDRI preset name for OVRTX')
     parser.add_argument('--ovrtx-dof-fstop', type=float, help='Optional shallow depth-of-field f-stop for OVRTX')
+    parser.add_argument('--ovrtx-auto-curtains', action='store_true', default=None, help='Author procedural pleated curtains on windows in OVRTX')
+    parser.add_argument('--ovrtx-no-auto-curtains', action='store_false', dest='ovrtx_auto_curtains', help='Disable procedural curtains in OVRTX')
+    parser.add_argument('--ovrtx-door-open-deg', type=float, default=None, help='Repose hinged door leaves to ajar angle in degrees (e.g. 35) in OVRTX')
+    parser.add_argument('--ovrtx-door-frames', action='store_true', default=None, help='Author wood-trim door frames in OVRTX')
     args = parser.parse_args(argv)
     try:
         return render_case(args.case, samples=args.samples, width=args.width, height=args.height,
@@ -508,7 +527,10 @@ def main(argv=None):
                            ovrtx_clutter_closeups=args.ovrtx_clutter_closeups,
                            ovrtx_practical_lamps=args.ovrtx_practical_lamps,
                            ovrtx_hdri_preset=args.ovrtx_hdri_preset,
-                           ovrtx_dof_fstop=args.ovrtx_dof_fstop)
+                           ovrtx_dof_fstop=args.ovrtx_dof_fstop,
+                           ovrtx_auto_curtains=args.ovrtx_auto_curtains,
+                           ovrtx_door_open_deg=args.ovrtx_door_open_deg,
+                           ovrtx_door_frames=args.ovrtx_door_frames)
     except RenderCaseError as error:
         print(f'Render failed: {error}', file=sys.stderr)
         return 2

@@ -42,6 +42,7 @@ SUPPORTED_CATEGORIES = (
     'pen_holder',
     'napkin',
     'kitchen_towel',
+    'curtain',
 )
 
 
@@ -1051,6 +1052,177 @@ def _build_cloth_item(seed: int, *, category: str = 'napkin') -> ProceduralAsset
     )
 
 
+def pleated_curtain_panel_mesh(
+    width: float,
+    height: float,
+    *,
+    x_center: float = 0.0,
+    y_offset: float = 0.0,
+    z_bottom: float = 0.0,
+    n_pleats: int = 6,
+    pleat_depth: float = 0.038,
+    nx: int = 48,
+    nz: int = 20,
+    seed: int = 0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Generate a single-sheet pleated curtain drape panel oriented with +Y facing into the room.
+
+    Vertices are laid out as a structured (nx, nz) grid (`j = nz - 1` is the top rod-pinned row),
+    directly compatible with Newton VBD/Style3D cloth and MuJoCo <flexcomp> cloth solvers.
+    """
+    rng = np.random.default_rng(int(seed) + 131)
+    phase = float(rng.uniform(0.0, 0.4))
+    u = np.linspace(0.0, 1.0, nx)
+    v = np.linspace(0.0, 1.0, nz)
+    gu, gv = np.meshgrid(u, v, indexing='ij')
+
+    # Natural drapery: taut pinched pleats near top rod (gv=1), slightly softer relaxed wave near floor hem (gv=0)
+    relax = 1.0 + 0.18 * (1.0 - gv) ** 1.4
+    pleat = np.sin(2.0 * math.pi * float(n_pleats) * gu + phase)
+    secondary = 0.12 * np.sin(4.0 * math.pi * float(n_pleats) * gu + 0.7)
+    gx = x_center + (gu - 0.5) * float(width) * (1.0 + 0.04 * (1.0 - gv))
+    gy = float(y_offset) + 0.5 * float(pleat_depth) * (1.0 + relax * (pleat + secondary))
+    gz = float(z_bottom) + gv * float(height)
+
+    verts = np.stack([gx, gy, gz], axis=-1).reshape(-1, 3).astype(np.float32)
+    uvs = np.stack([gu * max(1.0, width * 3.0), gv * max(1.0, height * 2.5)], axis=-1).reshape(-1, 2).astype(np.float32)
+
+    faces = []
+    for i in range(nx - 1):
+        for j in range(nz - 1):
+            a = i * nz + j
+            b = (i + 1) * nz + j
+            c = (i + 1) * nz + (j + 1)
+            d = i * nz + (j + 1)
+            # Outward normal along +Y (room interior): (b - a) = +X, (d - a) = +Z -> (+X) x (+Z) = -Y, so flip to (a, c, b) / (a, d, c)
+            faces.append([a, c, b])
+            faces.append([a, d, c])
+    f_arr = np.asarray(faces, dtype=np.int32)
+    n_arr = _compute_smooth_normals(verts, f_arr)
+    return verts, n_arr, uvs, f_arr
+
+
+def build_procedural_curtain_pair(
+    window_width_m: float = 1.60,
+    curtain_height_m: float = 2.35,
+    *,
+    seed: int = 0,
+    rod_overhang_m: float = 0.16,
+    panel_coverage: float = 0.28,
+    include_sheer: bool = True,
+) -> ProceduralAsset:
+    """Build a complete procedural curtain assembly (metal rod + finials + brackets + pleated drapes + inner sheers).
+
+    Local frame: X centered on window width, Y=0 at interior wall plane (+Y into room), Z=0 at curtain bottom hem.
+    """
+    rng = np.random.default_rng(int(seed) + 1201)
+    drape_palettes = [
+        (0.82, 0.79, 0.74),  # warm oatmeal linen
+        (0.74, 0.76, 0.74),  # soft sage-grey linen
+        (0.78, 0.75, 0.70),  # sand beige weave
+        (0.66, 0.70, 0.74),  # muted slate linen
+    ]
+    col = drape_palettes[int(rng.integers(0, len(drape_palettes)))]
+    rod_half = 0.5 * float(window_width_m) + float(rod_overhang_m)
+    rod_z = float(curtain_height_m) + 0.024
+    rod_y = 0.072
+
+    # Curtain rod + end finials + 2 wall brackets
+    rod_pts = np.array([[-rod_half - 0.03, rod_y, rod_z], [rod_half + 0.03, rod_y, rod_z]], dtype=np.float64)
+    v_rod, n_rod, uv_rod, f_rod = sweep_tube(rod_pts, radius=0.011, radial_sections=14, cap_ends=True)
+    # Left/right decorative finials + wall brackets
+    fin_l = np.array([[-rod_half - 0.045, rod_y, rod_z], [-rod_half - 0.025, rod_y, rod_z]], dtype=np.float64)
+    fin_r = np.array([[rod_half + 0.025, rod_y, rod_z], [rod_half + 0.045, rod_y, rod_z]], dtype=np.float64)
+    br_l = np.array([[-rod_half + 0.06, 0.0, rod_z], [-rod_half + 0.06, rod_y, rod_z]], dtype=np.float64)
+    br_r = np.array([[rod_half - 0.06, 0.0, rod_z], [rod_half - 0.06, rod_y, rod_z]], dtype=np.float64)
+    parts_hw = [
+        (v_rod, n_rod, uv_rod, f_rod),
+        sweep_tube(fin_l, radius=0.020, radial_sections=12, cap_ends=True),
+        sweep_tube(fin_r, radius=0.020, radial_sections=12, cap_ends=True),
+        sweep_tube(br_l, radius=0.008, radial_sections=10, cap_ends=True),
+        sweep_tube(br_r, radius=0.008, radial_sections=10, cap_ends=True),
+    ]
+    vh, nh, uvh, fh, voff = [], [], [], [], 0
+    for pv, pn, puv, pf in parts_hw:
+        vh.append(pv)
+        nh.append(pn)
+        uvh.append(puv)
+        fh.append(pf + voff)
+        voff += len(pv)
+    v_hw = np.vstack(vh).astype(np.float32)
+    n_hw = np.vstack(nh).astype(np.float32)
+    uv_hw = np.vstack(uvh).astype(np.float32)
+    f_hw = np.vstack(fh).astype(np.int32)
+    hw_mat = {'shader': 'omnipbr', 'rgba': [0.16, 0.14, 0.12, 1.0], 'roughness': 0.32, 'metallic': 0.85}
+
+    # Left & right pleated side drapes (framing the window while keeping >=65% glazing clear for daylight)
+    total_span = 2.0 * rod_half
+    panel_w = max(0.32, min(0.75, total_span * float(panel_coverage)))
+    x_left = -rod_half + 0.5 * panel_w + 0.02
+    x_right = rod_half - 0.5 * panel_w - 0.02
+    v_dl, n_dl, uv_dl, f_dl = pleated_curtain_panel_mesh(
+        panel_w, curtain_height_m, x_center=x_left, y_offset=rod_y - 0.020, z_bottom=0.0,
+        n_pleats=6, pleat_depth=0.044, nx=44, nz=20, seed=seed,
+    )
+    v_dr, n_dr, uv_dr, f_dr = pleated_curtain_panel_mesh(
+        panel_w, curtain_height_m, x_center=x_right, y_offset=rod_y - 0.020, z_bottom=0.0,
+        n_pleats=6, pleat_depth=0.044, nx=44, nz=20, seed=seed + 7,
+    )
+
+    albedo, normal, rough = generate_woven_fabric_maps(col, size=256, weave_period=6, seed=seed + 55)
+    alb_name = f'curtain_alb_{seed}.png'
+    nor_name = f'curtain_nor_{seed}.png'
+    rgh_name = f'curtain_rgh_{seed}.png'
+    drape_mat = {
+        'shader': 'fabric',
+        'fabric_tint': [1.0, 1.0, 1.0],
+        'rgba': [*col, 1.0],
+        'texture': alb_name,
+        'normal_texture': nor_name,
+        'roughness_texture': rgh_name,
+        'roughness': 0.86,
+        'bump_factor': 0.9,
+        'sheen_weight': 0.22,
+    }
+    subs = [
+        SubMesh('rod_hardware', v_hw, n_hw, uv_hw, f_hw, hw_mat),
+        SubMesh('drape_left', v_dl, n_dl, uv_dl, f_dl, drape_mat),
+        SubMesh('drape_right', v_dr, n_dr, uv_dr, f_dr, drape_mat),
+    ]
+
+    textures: dict[str, np.ndarray] = {alb_name: albedo, nor_name: normal, rgh_name: rough}
+    if include_sheer:
+        # Soft ivory inner sheer margins tucked behind main drapes (never darkens window daylight)
+        sheer_w = max(0.22, min(0.45, panel_w * 0.72))
+        v_sl, n_sl, uv_sl, f_sl = pleated_curtain_panel_mesh(
+            sheer_w, curtain_height_m - 0.01, x_center=x_left + 0.14 * panel_w, y_offset=0.022, z_bottom=0.01,
+            n_pleats=8, pleat_depth=0.022, nx=36, nz=16, seed=seed + 11,
+        )
+        v_sr, n_sr, uv_sr, f_sr = pleated_curtain_panel_mesh(
+            sheer_w, curtain_height_m - 0.01, x_center=x_right - 0.14 * panel_w, y_offset=0.022, z_bottom=0.01,
+            n_pleats=8, pleat_depth=0.022, nx=36, nz=16, seed=seed + 13,
+        )
+        sheer_mat = {
+            'shader': 'omnipbr',
+            'rgba': [0.96, 0.95, 0.92, 1.0],
+            'roughness': 0.92,
+            'metallic': 0.0,
+            'no_shadow': True,
+        }
+        subs.append(SubMesh('sheer_left', v_sl, n_sl, uv_sl, f_sl, sheer_mat))
+        subs.append(SubMesh('sheer_right', v_sr, n_sr, uv_sr, f_sr, sheer_mat))
+
+    return ProceduralAsset(
+        category='curtain',
+        seed=seed,
+        submeshes=subs,
+        mass_kg=1.80,
+        friction=0.85,
+        deformable=True,
+        textures=textures,
+    )
+
+
 def build_procedural_asset(category: str, *, seed: int = 0, fallback_to_mug: bool = False) -> ProceduralAsset:
     """Build a physically calibrated, multi-part procedural household asset with custom MDL materials."""
     cat = str(category or '').strip().lower()
@@ -1082,6 +1254,8 @@ def build_procedural_asset(category: str, *, seed: int = 0, fallback_to_mug: boo
         return _build_cloth_item(seed, category='napkin')
     if cat == 'kitchen_towel':
         return _build_cloth_item(seed, category='kitchen_towel')
+    if cat == 'curtain':
+        return build_procedural_curtain_pair(seed=seed)
     if fallback_to_mug:
         return _build_mug(seed)
     raise ValueError(f'Unsupported procedural asset category: {category!r}')
@@ -1299,6 +1473,8 @@ def author_procedural_asset_in_stage(
         mat = bind_procedural_material(stage, mat_path, sm.material, mdl_dir=mdl_dir, tex_map=tex_map, opt_pbr=opt_pbr)
         bind_api = UsdShade.MaterialBindingAPI.Apply(mp.GetPrim())
         bind_api.Bind(mat)
+        if sm.material.get('no_shadow'):
+            UsdGeom.PrimvarsAPI(mp).CreatePrimvar('doNotCastShadows', Sdf.ValueTypeNames.Bool).Set(True)
         if add_physics and sm.name not in NON_COLLIDER_SUBMESHES:
             UsdPhysics.CollisionAPI.Apply(mp.GetPrim())
             approx = 'convexDecomposition' if (is_concave and sidx == 0) else 'convexHull'

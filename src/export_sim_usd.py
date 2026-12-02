@@ -643,6 +643,9 @@ def export_sim_package(
     with_clutter: bool = False,
     clutter_seed: int = 0,
     clutter_max_per_surface: int = 5,
+    deformable_cloth: bool = False,
+    deformable_softbody: bool = False,
+    with_curtains: bool = False,
 ) -> dict[str, Any]:
     """Build unified OpenUSD (UsdPhysics), MuJoCo XML, and sim_manifest.json from a RoboHome export."""
     E = load_export_json(export_dir)
@@ -869,10 +872,12 @@ def export_sim_package(
 
     mjcf_written = None
     if write_mjcf:
+        use_implicit = bool(deformable_cloth or deformable_softbody or with_curtains)
+        opt_int = ' integrator="implicitfast"' if use_implicit else ''
         mjcf_lines = [
             '<mujoco model="robohome_sim">',
             '  <compiler angle="radian" autolimits="true"/>',
-            '  <option timestep="0.002" noslip_iterations="10" impratio="5"/>',
+            f'  <option timestep="0.002"{opt_int} noslip_iterations="10" impratio="5"/>',
             '  <worldbody>',
         ]
         # Architecture static colliders (floors, walls, window/door frames)
@@ -928,14 +933,115 @@ def export_sim_package(
             )
             mjcf_lines.append('    </body>')
 
+        # Optional MuJoCo 3.x <flexcomp> deformable tetrahedral soft-body pillows on bed ROIs
+        n_softbodies = 0
+        if deformable_softbody:
+            ent_by_id = {e['entity_id']: e for e in entities_out}
+            for ridx, roi in enumerate(rois):
+                if roi.get('multiphysics_kind') != 'cloth_bedding':
+                    continue
+                bmin = roi['bounds_min']
+                bmax = roi['bounds_max']
+                cx = 0.5 * (float(bmin[0]) + float(bmax[0]))
+                cy = 0.5 * (float(bmin[1]) + float(bmax[1]))
+                # Spawn pillow cleanly above the highest collider top of the bed to guarantee zero initial penetration
+                ent_ref = ent_by_id.get(roi.get('entity_id', ''))
+                if ent_ref and ent_ref.get('colliders'):
+                    top_z = max(float(b['center'][2]) + float(b['half_extents'][2]) for b in ent_ref['colliders'])
+                else:
+                    top_z = float(bmax[2])
+                z_bed = top_z + 0.08
+                mjcf_lines.append(
+                    f'    <flexcomp name="soft_pillow_{ridx:02d}" type="box" count="3 3 2" '
+                    f'spacing="0.16 0.12 0.05" pos="{cx:.5f} {cy:.5f} {z_bed:.5f}" '
+                    f'dim="3" mass="0.65" radius="0.015" rgba="0.92 0.90 0.86 1">'
+                )
+                mjcf_lines.append('      <contact condim="3" selfcollide="none" solref="0.02 1.0" friction="0.8 0.005 0.0001"/>')
+                mjcf_lines.append('      <edge damping="0.005"/>')
+                mjcf_lines.append('      <elasticity young="250" poisson="0.30" damping="0.0005"/>')
+                mjcf_lines.append('    </flexcomp>')
+                n_softbodies += 1
+
+        # Optional MuJoCo 3.x <flexcomp> pinned-top hanging cloth curtains on living/bedroom windows
+        curtain_records: list[dict[str, Any]] = []
+        if with_curtains:
+            fp = manifest.get('floor_plan') or {}
+            wall_t = float(fp.get('wall_thickness_m', 0.20))
+            skip_w = {'kitchen', 'bathroom', 'bath', 'toilet', 'laundry', 'balcony', 'storage'}
+            for widx, win in enumerate(fp.get('windows') or []):
+                rtype = str(win.get('room_type') or win.get('room_id') or '').lower()
+                if any(st in rtype for st in skip_w):
+                    continue
+                ori = str(win.get('wall_orientation', '')).upper()
+                side = str(win.get('side', '')).upper()
+                iv = win.get('window_interval_m')
+                if ori not in ('H', 'V') or not iv or len(iv) != 2:
+                    continue
+                lo_m, hi_m = float(iv[0]), float(iv[1])
+                win_w = abs(hi_m - lo_m)
+                if win_w < 0.45:
+                    continue
+                mid_m = 0.5 * (lo_m + hi_m)
+                w_line = float(win.get('wall_line_m', 0.0))
+                sill_h = float(win.get('sill_height_m', 0.90))
+                head_h = float(win.get('head_height_m', 2.40))
+                if ori == 'H':
+                    inw = 1.0 if side == 'S' else -1.0
+                    px, py = mid_m, w_line + inw * (0.5 * wall_t + 0.12)
+                    yaw = 0.0 if inw > 0 else math.pi
+                else:
+                    inw = 1.0 if side == 'W' else -1.0
+                    px, py = w_line + inw * (0.5 * wall_t + 0.12), mid_m
+                    yaw = -0.5 * math.pi if inw > 0 else 0.5 * math.pi
+                curt_h = max(0.80, head_h - sill_h + 0.15)
+                panel_w = max(0.32, min(0.55, win_w * 0.28))
+                curtain_records.append({
+                    'window_id': str(win.get('window_id', f'win_{widx}')),
+                    'room_id': str(win.get('room_id', '')),
+                    'pos_m': [round(px, 4), round(py, 4), round(sill_h, 4)],
+                    'yaw_rad': round(yaw, 5),
+                    'window_width_m': round(win_w, 4),
+                    'panel_width_m': round(panel_w, 4),
+                    'height_m': round(curt_h, 4),
+                    'deformable': True,
+                })
+                nx_c, nz_c = 5, 7
+                dx_c = panel_w / max(1, nx_c - 1)
+                dz_c = curt_h / max(1, nz_c - 1)
+                qw_c, qx_c, qy_c, qz_c = _yaw_to_wxyz(yaw)
+                # Pin top row vertices (k = nz_c - 1) to rod height; flexcomp grid lies in local XY so rotate X +90 deg
+                # Local X stays width, local Y maps to +Z height -> combined quat = Rz(yaw) * Rx(pi/2)
+                ch, sh = math.cos(0.5 * yaw), math.sin(0.5 * yaw)
+                s45 = math.sqrt(0.5)
+                qw = ch * s45
+                qx = ch * s45
+                qy = sh * s45
+                qz = sh * s45
+                pin_ids = ' '.join(str((nz_c - 1) * nx_c + ix) for ix in range(nx_c))
+                mjcf_lines.append(
+                    f'    <flexcomp name="curtain_cloth_{widx:02d}" type="grid" count="{nx_c} {nz_c} 1" '
+                    f'spacing="{dx_c:.4f} {dz_c:.4f} 0.020" '
+                    f'pos="{px:.5f} {py:.5f} {sill_h + 0.5 * curt_h:.5f}" '
+                    f'quat="{qw:.5f} {qx:.5f} {qy:.5f} {qz:.5f}" '
+                    f'dim="2" mass="0.80" radius="0.006" rgba="0.84 0.81 0.76 1">'
+                )
+                mjcf_lines.append(f'      <pin id="{pin_ids}"/>')
+                mjcf_lines.append('      <contact condim="3" selfcollide="none" solref="0.02 1.0" friction="0.85 0.005 0.0001"/>')
+                mjcf_lines.append('      <edge damping="0.005"/>')
+                mjcf_lines.append('      <elasticity young="50" poisson="0.25" damping="0.0005"/>')
+                mjcf_lines.append('    </flexcomp>')
+
         mjcf_lines.append('  </worldbody>')
         mjcf_lines.append('</mujoco>')
         mjcf_path = out_dir / 'home_sim.xml'
         mjcf_path.write_text('\n'.join(mjcf_lines) + '\n', encoding='utf-8')
         if clutter_items:
             from populate_clutter import inject_clutter_into_mjcf
-            inject_clutter_into_mjcf(mjcf_path, clutter_items)
+            inject_clutter_into_mjcf(mjcf_path, clutter_items, deformable_cloth=deformable_cloth)
         mjcf_written = str(mjcf_path)
+    else:
+        n_softbodies = 0
+        curtain_records = []
 
     sim_manifest = {
         'schema': 'robohome.sim_package.v3',
@@ -950,6 +1056,10 @@ def export_sim_package(
         'n_support_surfaces': len(surfaces),
         'n_multiphysics_rois': len(rois),
         'n_clutter_objects': len(clutter_items),
+        'n_curtains': len(curtain_records),
+        'n_softbodies': n_softbodies,
+        'deformable_cloth': bool(deformable_cloth),
+        'deformable_softbody': bool(deformable_softbody),
         'usd_physics': usd_written,
         'mjcf': mjcf_written,
         'articulations': real_doors,
@@ -959,6 +1069,7 @@ def export_sim_package(
         'arch_colliders': arch_colliders,
         'entities': entities_out,
         'clutter_objects': clutter_items,
+        'curtains': curtain_records,
     }
     (out_dir / 'sim_manifest.json').write_text(json.dumps(sim_manifest, indent=2) + '\n', encoding='utf-8')
     return sim_manifest
@@ -974,6 +1085,9 @@ def main(argv=None) -> int:
     ap.add_argument('--with-clutter', action='store_true', help='also populate & inject dynamic clutter objects into USD/MJCF')
     ap.add_argument('--clutter-seed', type=int, default=0)
     ap.add_argument('--clutter-max-per-surface', type=int, default=5)
+    ap.add_argument('--deformable-cloth', action='store_true', help='export deformable cloth clutter as MuJoCo <flexcomp dim=2> grids')
+    ap.add_argument('--deformable-softbody', action='store_true', help='export soft-body bed pillows as MuJoCo <flexcomp dim=3> tetrahedra')
+    ap.add_argument('--with-curtains', action='store_true', help='export pinned-top hanging cloth curtains into MJCF and sim_manifest.json')
     args = ap.parse_args(argv)
     summary = export_sim_package(
         args.export,
@@ -984,8 +1098,11 @@ def main(argv=None) -> int:
         with_clutter=args.with_clutter,
         clutter_seed=args.clutter_seed,
         clutter_max_per_surface=args.clutter_max_per_surface,
+        deformable_cloth=args.deformable_cloth,
+        deformable_softbody=args.deformable_softbody,
+        with_curtains=args.with_curtains,
     )
-    skip_keys = {'entities', 'arch_colliders', 'articulations', 'articulation_hints', 'support_surfaces', 'multiphysics_rois', 'clutter_objects'}
+    skip_keys = {'entities', 'arch_colliders', 'articulations', 'articulation_hints', 'support_surfaces', 'multiphysics_rois', 'clutter_objects', 'curtains'}
     print(json.dumps({k: v for k, v in summary.items() if k not in skip_keys}, indent=2))
     return 0
 

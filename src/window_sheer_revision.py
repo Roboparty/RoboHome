@@ -255,16 +255,76 @@ def _material(bpy):
     return material
 
 
-def apply(bpy, manifest, tree):
+def _build_procedural_curtain_blender(bpy, row):
+    """Build procedural pleated curtains in Blender when the external USD curtain asset is unavailable."""
+    from procedural_assets import build_procedural_curtain_pair
+
+    window = row["window"]
+    lo, hi = map(float, window["window_interval_m"])
+    sill, head = float(window["sill_height_m"]), float(window["head_height_m"])
+    width = hi - lo
+    panel_height = head - sill
+    asset = build_procedural_curtain_pair(
+        window_width_m=width,
+        curtain_height_m=panel_height,
+        seed=abs(hash(row["window_id"])) % 10000,
+        rod_overhang_m=0.04,
+        panel_coverage=0.28,
+        include_sheer=True,
+    )
+    asset_id = "window_sheer__" + row["window_id"] + "__asset"
+    root = bpy.data.objects.new(asset_id + "__root", None)
+    bpy.context.scene.collection.objects.link(root)
+    meshes = []
+    for sm in asset.submeshes:
+        if sm.name == "rod_hardware":
+            continue
+        me = bpy.data.meshes.new(f"{asset_id}__{sm.name}_mesh")
+        me.from_pydata(sm.vertices.tolist(), [], sm.faces.tolist())
+        me.update()
+        obj = bpy.data.objects.new(f"{asset_id}__{sm.name}", me)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.parent = root
+        meshes.append(obj)
+    side = str(window.get("side") or "").upper()
+    ori = str(window["wall_orientation"]).upper()
+    if ori == "H":
+        inward_y = 1.0 if side == "S" else -1.0
+        root.location = ((lo + hi) / 2.0, row["interior_coordinate_m"] + inward_y * 0.008, sill)
+        root.rotation_euler[2] = 0.0 if inward_y > 0 else math.pi
+    else:
+        inward_x = 1.0 if side == "W" else -1.0
+        root.location = (row["interior_coordinate_m"] + inward_x * 0.008, (lo + hi) / 2.0, sill)
+        root.rotation_euler[2] = -0.5 * math.pi if inward_x > 0 else 0.5 * math.pi
+    bpy.context.view_layer.update()
+    root["entity_id"] = asset_id
+    root["window_id"] = row["window_id"]
+    root["kind"] = "curtain_asset"
+    root["role"] = "window_sheer"
+    for obj in meshes:
+        obj["entity_id"] = asset_id
+        obj["window_id"] = row["window_id"]
+        obj["kind"] = "curtain_asset"
+        obj["role"] = "window_sheer"
+    return root, meshes, asset_id
+
+
+def apply(bpy, manifest, tree, *, allow_procedural_fallback=True):
     """Add sheers to an open saved scene and return bound evidence."""
     if manifest.get("window_sheer_revision"):
         raise ValueError("Window sheer revision already applied")
     plan = build_sheer_plan(manifest)
     material = _material(bpy)
     added = []
+    used_procedural = False
     for row in plan:
         window_id = row["window_id"]
-        _curtain_root, curtain_meshes, curtain_id = _import_usd_asset(bpy, row)
+        source_path = Path(rhg_paths.resolve(str(CURTAIN_ASSET_PATH)))
+        if source_path.is_file() or not allow_procedural_fallback:
+            _curtain_root, curtain_meshes, curtain_id = _import_usd_asset(bpy, row)
+        else:
+            _curtain_root, curtain_meshes, curtain_id = _build_procedural_curtain_blender(bpy, row)
+            used_procedural = True
         # The source USD's MDL bindings are readable but render black in this
         # Blender/Cycles runtime. Keep the imported pleated geometry and bind
         # the verified scene-compatible translucent fabric material instead.
@@ -323,10 +383,10 @@ def apply(bpy, manifest, tree):
         "asset_dimensions_m": list(CURTAIN_ASSET_DIMENSIONS_M),
         "material": material.name,
         "asset_depth_m": CURTAIN_ASSET_DIMENSIONS_M[1],
-        "source": "verified_usd_asset",
+        "source": "procedural_pleated_fallback" if used_procedural else "verified_usd_asset",
         "curtain_geometry": "paired_pleated_fabric_mesh",
         "material_binding": "scene_compatible_white_translucent_override",
-        "procedural_fallback_used": False,
+        "procedural_fallback_used": used_procedural,
         "wholehouse_physics_qualified": False,
     }
     manifest["window_sheer_revision"] = evidence
