@@ -21,6 +21,11 @@ In these homes, RoboHome generates robot trajectories without human demonstratio
 
 *Figure 1. RoboHome generates both the homes and the trajectories shown here. The right panel shows the Unitree G1, RoboParty RP1, and wheeled dual-arm Luna interacting with household objects.*
 
+### News
+
+- ⭐ **December 2, 2026:** RoboHome reached **100 GitHub stars** the day after the code release. Thank you for the support!
+- 🚀 **December 1, 2026:** We released the [RoboHome scene generation code](#code) and its [installation and usage guide](USAGE.md).
+
 ## Code
 
 This release contains the [scene generation pipeline](src/). Its [command-line launcher](scene_workflow.py) builds the walls and rooms from a floor plan, selects and places furniture, and produces a Blender scene with geometry and accessibility checks. The workflow saves robot task specifications alongside each scene; it does not execute the robot tasks shown in Figure 1.
