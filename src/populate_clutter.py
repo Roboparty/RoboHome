@@ -23,39 +23,39 @@ import numpy as np
 
 CATALOG_BY_SURFACE: dict[str, list[dict[str, Any]]] = {
     'kitchen_counter': [
-        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.045, 'height_m': 0.10, 'mass_kg': 0.28, 'friction': 0.75, 'rgba': [0.85, 0.85, 0.88, 1.0]},
-        {'category': 'bottle', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.23, 'mass_kg': 0.55, 'friction': 0.65, 'rgba': [0.22, 0.52, 0.34, 1.0]},
-        {'category': 'bowl', 'shape': 'cylinder', 'radius_m': 0.085, 'height_m': 0.075, 'mass_kg': 0.35, 'friction': 0.70, 'rgba': [0.90, 0.88, 0.82, 1.0]},
-        {'category': 'apple', 'shape': 'sphere', 'radius_m': 0.042, 'height_m': 0.084, 'mass_kg': 0.18, 'friction': 0.80, 'rgba': [0.78, 0.16, 0.14, 1.0]},
-        {'category': 'kitchen_towel', 'shape': 'box', 'radius_m': 0.11, 'height_m': 0.015, 'mass_kg': 0.12, 'friction': 0.90, 'deformable': True, 'rgba': [0.76, 0.82, 0.86, 1.0]},
+        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.075, 'height_m': 0.097, 'mass_kg': 0.28, 'friction': 0.75, 'rgba': [0.85, 0.85, 0.88, 1.0]},
+        {'category': 'bottle', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.283, 'mass_kg': 0.62, 'friction': 0.65, 'rgba': [0.22, 0.52, 0.34, 1.0]},
+        {'category': 'bowl', 'shape': 'cylinder', 'radius_m': 0.085, 'height_m': 0.077, 'mass_kg': 0.35, 'friction': 0.70, 'rgba': [0.90, 0.88, 0.82, 1.0]},
+        {'category': 'apple', 'shape': 'sphere', 'radius_m': 0.044, 'height_m': 0.096, 'mass_kg': 0.18, 'friction': 0.80, 'rgba': [0.78, 0.16, 0.14, 1.0]},
+        {'category': 'kitchen_towel', 'shape': 'box', 'radius_m': 0.145, 'height_m': 0.017, 'mass_kg': 0.12, 'friction': 0.90, 'deformable': True, 'rgba': [0.76, 0.82, 0.86, 1.0]},
     ],
     'dining_table': [
-        {'category': 'plate', 'shape': 'cylinder', 'radius_m': 0.125, 'height_m': 0.025, 'mass_kg': 0.42, 'friction': 0.70, 'rgba': [0.94, 0.94, 0.92, 1.0]},
-        {'category': 'wine_glass', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.195, 'mass_kg': 0.18, 'friction': 0.70, 'rgba': [0.85, 0.90, 0.94, 1.0]},
-        {'category': 'cup', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.11, 'mass_kg': 0.20, 'friction': 0.72, 'rgba': [0.35, 0.56, 0.78, 1.0]},
-        {'category': 'bottle', 'shape': 'cylinder', 'radius_m': 0.042, 'height_m': 0.25, 'mass_kg': 0.65, 'friction': 0.65, 'rgba': [0.20, 0.45, 0.28, 1.0]},
-        {'category': 'napkin', 'shape': 'box', 'radius_m': 0.095, 'height_m': 0.010, 'mass_kg': 0.06, 'friction': 0.92, 'deformable': True, 'rgba': [0.90, 0.86, 0.78, 1.0]},
+        {'category': 'plate', 'shape': 'cylinder', 'radius_m': 0.127, 'height_m': 0.026, 'mass_kg': 0.42, 'friction': 0.70, 'rgba': [0.94, 0.94, 0.92, 1.0]},
+        {'category': 'wine_glass', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.197, 'mass_kg': 0.22, 'friction': 0.72, 'rgba': [0.85, 0.90, 0.94, 1.0]},
+        {'category': 'cup', 'shape': 'cylinder', 'radius_m': 0.039, 'height_m': 0.107, 'mass_kg': 0.22, 'friction': 0.72, 'rgba': [0.35, 0.56, 0.78, 1.0]},
+        {'category': 'bottle', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.283, 'mass_kg': 0.62, 'friction': 0.65, 'rgba': [0.20, 0.45, 0.28, 1.0]},
+        {'category': 'napkin', 'shape': 'box', 'radius_m': 0.128, 'height_m': 0.013, 'mass_kg': 0.06, 'friction': 0.92, 'deformable': True, 'rgba': [0.90, 0.86, 0.78, 1.0]},
     ],
     'coffee_table': [
-        {'category': 'remote', 'shape': 'box', 'radius_m': 0.055, 'height_m': 0.022, 'mass_kg': 0.11, 'friction': 0.78, 'rgba': [0.18, 0.18, 0.20, 1.0]},
-        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.045, 'height_m': 0.095, 'mass_kg': 0.26, 'friction': 0.75, 'rgba': [0.82, 0.78, 0.70, 1.0]},
-        {'category': 'book', 'shape': 'box', 'radius_m': 0.11, 'height_m': 0.028, 'mass_kg': 0.45, 'friction': 0.75, 'rgba': [0.24, 0.34, 0.52, 1.0]},
-        {'category': 'tissue_box', 'shape': 'box', 'radius_m': 0.10, 'height_m': 0.09, 'mass_kg': 0.22, 'friction': 0.80, 'rgba': [0.92, 0.90, 0.85, 1.0]},
+        {'category': 'remote', 'shape': 'box', 'radius_m': 0.092, 'height_m': 0.025, 'mass_kg': 0.11, 'friction': 0.78, 'rgba': [0.18, 0.18, 0.20, 1.0]},
+        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.075, 'height_m': 0.097, 'mass_kg': 0.28, 'friction': 0.75, 'rgba': [0.82, 0.78, 0.70, 1.0]},
+        {'category': 'book', 'shape': 'box', 'radius_m': 0.145, 'height_m': 0.029, 'mass_kg': 0.45, 'friction': 0.75, 'rgba': [0.24, 0.34, 0.52, 1.0]},
+        {'category': 'tissue_box', 'shape': 'box', 'radius_m': 0.121, 'height_m': 0.145, 'mass_kg': 0.22, 'friction': 0.80, 'rgba': [0.92, 0.90, 0.85, 1.0]},
     ],
     'desk': [
-        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.045, 'height_m': 0.095, 'mass_kg': 0.26, 'friction': 0.75, 'rgba': [0.78, 0.82, 0.86, 1.0]},
-        {'category': 'notebook', 'shape': 'box', 'radius_m': 0.12, 'height_m': 0.018, 'mass_kg': 0.32, 'friction': 0.75, 'rgba': [0.30, 0.46, 0.62, 1.0]},
-        {'category': 'pen_holder', 'shape': 'cylinder', 'radius_m': 0.045, 'height_m': 0.11, 'mass_kg': 0.24, 'friction': 0.80, 'rgba': [0.26, 0.26, 0.28, 1.0]},
+        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.075, 'height_m': 0.097, 'mass_kg': 0.28, 'friction': 0.75, 'rgba': [0.78, 0.82, 0.86, 1.0]},
+        {'category': 'notebook', 'shape': 'box', 'radius_m': 0.134, 'height_m': 0.019, 'mass_kg': 0.32, 'friction': 0.75, 'rgba': [0.30, 0.46, 0.62, 1.0]},
+        {'category': 'pen_holder', 'shape': 'cylinder', 'radius_m': 0.044, 'height_m': 0.175, 'mass_kg': 0.24, 'friction': 0.80, 'rgba': [0.26, 0.26, 0.28, 1.0]},
     ],
     'nightstand': [
-        {'category': 'book', 'shape': 'box', 'radius_m': 0.095, 'height_m': 0.024, 'mass_kg': 0.38, 'friction': 0.75, 'rgba': [0.36, 0.28, 0.24, 1.0]},
-        {'category': 'cup', 'shape': 'cylinder', 'radius_m': 0.038, 'height_m': 0.095, 'mass_kg': 0.20, 'friction': 0.72, 'rgba': [0.85, 0.88, 0.90, 1.0]},
-        {'category': 'tissue_box', 'shape': 'box', 'radius_m': 0.085, 'height_m': 0.075, 'mass_kg': 0.20, 'friction': 0.80, 'rgba': [0.90, 0.88, 0.82, 1.0]},
+        {'category': 'book', 'shape': 'box', 'radius_m': 0.145, 'height_m': 0.029, 'mass_kg': 0.45, 'friction': 0.75, 'rgba': [0.36, 0.28, 0.24, 1.0]},
+        {'category': 'cup', 'shape': 'cylinder', 'radius_m': 0.039, 'height_m': 0.107, 'mass_kg': 0.22, 'friction': 0.72, 'rgba': [0.85, 0.88, 0.90, 1.0]},
+        {'category': 'tissue_box', 'shape': 'box', 'radius_m': 0.121, 'height_m': 0.145, 'mass_kg': 0.22, 'friction': 0.80, 'rgba': [0.90, 0.88, 0.82, 1.0]},
     ],
     'default': [
-        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.042, 'height_m': 0.095, 'mass_kg': 0.24, 'friction': 0.75, 'rgba': [0.82, 0.82, 0.84, 1.0]},
-        {'category': 'book', 'shape': 'box', 'radius_m': 0.10, 'height_m': 0.025, 'mass_kg': 0.40, 'friction': 0.75, 'rgba': [0.28, 0.40, 0.56, 1.0]},
-        {'category': 'bowl', 'shape': 'cylinder', 'radius_m': 0.080, 'height_m': 0.070, 'mass_kg': 0.30, 'friction': 0.70, 'rgba': [0.90, 0.88, 0.84, 1.0]},
+        {'category': 'mug', 'shape': 'cylinder', 'radius_m': 0.075, 'height_m': 0.097, 'mass_kg': 0.28, 'friction': 0.75, 'rgba': [0.82, 0.82, 0.84, 1.0]},
+        {'category': 'book', 'shape': 'box', 'radius_m': 0.145, 'height_m': 0.029, 'mass_kg': 0.45, 'friction': 0.75, 'rgba': [0.28, 0.40, 0.56, 1.0]},
+        {'category': 'bowl', 'shape': 'cylinder', 'radius_m': 0.085, 'height_m': 0.077, 'mass_kg': 0.35, 'friction': 0.70, 'rgba': [0.90, 0.88, 0.84, 1.0]},
     ],
 }
 
@@ -354,7 +354,7 @@ def inject_clutter_into_usd(usd_path: Path, placements: list[dict[str, Any]], *,
             z_base = float(item.get('z_base_m', pz - 0.5 * float(item['height_m'])))
             yaw = float(item.get('yaw_rad', 0.0))
             vseed = int(item.get('variant_seed', idx))
-            asset = build_procedural_asset(str(item['category']), seed=vseed)
+            asset = build_procedural_asset(str(item['category']), seed=vseed, fallback_to_mug=True)
             author_procedural_asset_in_stage(
                 stage,
                 bpath,
@@ -366,6 +366,8 @@ def inject_clutter_into_usd(usd_path: Path, placements: list[dict[str, Any]], *,
                 looks_prefix='/World/Looks/Clutter',
                 opt_pbr=True,
                 add_physics=True,
+                mass_kg_override=float(item.get('mass_kg', asset.mass_kg)),
+                friction_override=float(item.get('friction', asset.friction)),
             )
             added += 1
         stage.GetRootLayer().Save()

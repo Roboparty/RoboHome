@@ -173,7 +173,8 @@ def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, widt
                    ovrtx_preset=None, ovrtx_randomize_seed=None,
                    ovrtx_randomize_split=None, ovrtx_wb_gains=None,
                    ovrtx_clutter=None, ovrtx_auto_clutter=False,
-                   ovrtx_practical_lamps=False,
+                   ovrtx_clutter_closeups=False, ovrtx_practical_lamps=False,
+                   ovrtx_hdri_preset=None, ovrtx_dof_fstop=None,
                    profile='presentation', views=None):
     command = [str(ovrtx_python), '-B', str(OVRTX_SCRIPT),
                '--export', str(export_dir), '--manifest', str(manifest),
@@ -185,9 +186,11 @@ def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, widt
     if profile == 'overview':
         command.append('--no-ceiling')
     if ovrtx_hdri:
-        command.extend(['--hdri', str(ovrtx_hdri)])
+        command.extend(['--hdri', str(Path(ovrtx_hdri).resolve())])
+    if ovrtx_hdri_preset:
+        command.extend(['--hdri-preset', str(ovrtx_hdri_preset)])
     if ovrtx_cache:
-        command.extend(['--cache-root', str(ovrtx_cache)])
+        command.extend(['--cache-root', str(Path(ovrtx_cache).resolve())])
     if ovrtx_randomize_seed is not None:
         command.extend(['--randomize-seed', str(int(ovrtx_randomize_seed))])
         if ovrtx_randomize_split:
@@ -195,11 +198,15 @@ def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, widt
     if ovrtx_wb_gains:
         command.extend(['--wb-gains', str(ovrtx_wb_gains)])
     if ovrtx_clutter:
-        command.extend(['--clutter', str(ovrtx_clutter)])
+        command.extend(['--clutter', str(Path(ovrtx_clutter).resolve())])
     if ovrtx_auto_clutter:
         command.append('--auto-clutter')
+    if ovrtx_clutter_closeups:
+        command.append('--clutter-closeups')
     if ovrtx_practical_lamps:
         command.append('--practical-lamps')
+    if ovrtx_dof_fstop is not None:
+        command.extend(['--dof-fstop', str(float(ovrtx_dof_fstop))])
     if views is not None:
         command.extend(['--views', ','.join(_normalize_views(views))])
     return command
@@ -292,7 +299,8 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                 ovrtx_preset=None, ovrtx_randomize_seed=None,
                 ovrtx_randomize_split=None, ovrtx_wb_gains=None,
                 ovrtx_clutter=None, ovrtx_auto_clutter=False,
-                ovrtx_practical_lamps=False):
+                ovrtx_clutter_closeups=False, ovrtx_practical_lamps=False,
+                ovrtx_hdri_preset=None, ovrtx_dof_fstop=None):
     """Render a verified case and return a process-style status code."""
     if renderer not in RENDERERS:
         choices = ', '.join(RENDERERS)
@@ -370,7 +378,9 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                     ovrtx_preset=ovrtx_preset, ovrtx_randomize_seed=ovrtx_randomize_seed,
                     ovrtx_randomize_split=ovrtx_randomize_split, ovrtx_wb_gains=ovrtx_wb_gains,
                     ovrtx_clutter=ovrtx_clutter, ovrtx_auto_clutter=ovrtx_auto_clutter,
+                    ovrtx_clutter_closeups=ovrtx_clutter_closeups,
                     ovrtx_practical_lamps=ovrtx_practical_lamps,
+                    ovrtx_hdri_preset=ovrtx_hdri_preset, ovrtx_dof_fstop=ovrtx_dof_fstop,
                     profile=profile, views=views,
                 )
                 with _timed_phase(summary, 'ovrtx_s'):
@@ -480,7 +490,10 @@ def main(argv=None):
     parser.add_argument('--ovrtx-wb-gains', help='Optional comma-separated post-tonemap white-balance gains for OVRTX')
     parser.add_argument('--ovrtx-clutter', type=Path, help='Optional clutter_manifest.json for OVRTX procedural prop rendering')
     parser.add_argument('--ovrtx-auto-clutter', action='store_true', help='Auto-populate tabletops with procedural MDL household props in OVRTX')
-    parser.add_argument('--ovrtx-practical-lamps', action='store_true', help='Enable warm 2700K practical lamp lights in OVRTX')
+    parser.add_argument('--ovrtx-clutter-closeups', action='store_true', help='Append hero tabletop close-up views for populated clutter in OVRTX')
+    parser.add_argument('--ovrtx-practical-lamps', action='store_true', help='Enable warm 2750K practical lamp lights in OVRTX')
+    parser.add_argument('--ovrtx-hdri-preset', help='Optional CC0 Poly Haven HDRI preset name for OVRTX')
+    parser.add_argument('--ovrtx-dof-fstop', type=float, help='Optional shallow depth-of-field f-stop for OVRTX')
     args = parser.parse_args(argv)
     try:
         return render_case(args.case, samples=args.samples, width=args.width, height=args.height,
@@ -492,7 +505,10 @@ def main(argv=None):
                            ovrtx_preset=args.ovrtx_preset, ovrtx_randomize_seed=args.ovrtx_randomize_seed,
                            ovrtx_randomize_split=args.ovrtx_randomize_split, ovrtx_wb_gains=args.ovrtx_wb_gains,
                            ovrtx_clutter=args.ovrtx_clutter, ovrtx_auto_clutter=args.ovrtx_auto_clutter,
-                           ovrtx_practical_lamps=args.ovrtx_practical_lamps)
+                           ovrtx_clutter_closeups=args.ovrtx_clutter_closeups,
+                           ovrtx_practical_lamps=args.ovrtx_practical_lamps,
+                           ovrtx_hdri_preset=args.ovrtx_hdri_preset,
+                           ovrtx_dof_fstop=args.ovrtx_dof_fstop)
     except RenderCaseError as error:
         print(f'Render failed: {error}', file=sys.stderr)
         return 2

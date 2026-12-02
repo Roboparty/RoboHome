@@ -17,6 +17,7 @@ import argparse
 from dataclasses import dataclass, field
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 from typing import Any
@@ -686,7 +687,11 @@ def _build_glass_cup(seed: int, *, stemmed: bool = False) -> ProceduralAsset:
             (0.034, 0.125), (0.039, 0.155), (0.035, 0.195), (0.0335, 0.196),
             (0.032, 0.195), (0.036, 0.155), (0.031, 0.126), (0.009, 0.102), (0.0, 0.100),
         ]
-        liq_z0, liq_z1, liq_r0, liq_r1 = 0.102, 0.145, 0.012, 0.0335
+        # Conformal liquid meniscus strictly inset by 0.4 mm from inner bowl wall (no wall interpenetration or air gap)
+        liq_profile = [
+            (0.0, 0.1005), (0.0086, 0.1024), (0.0305, 0.1260), (0.0339, 0.1460),
+            (0.0328, 0.1446), (0.0, 0.1440),
+        ]
         cat_name = 'wine_glass'
     else:
         # Tapered double-walled drinking glass tumbler
@@ -694,7 +699,11 @@ def _build_glass_cup(seed: int, *, stemmed: bool = False) -> ProceduralAsset:
             (0.0, 0.0), (0.030, 0.0), (0.032, 0.003), (0.038, 0.105),
             (0.037, 0.106), (0.0355, 0.105), (0.0295, 0.012), (0.026, 0.010), (0.0, 0.010),
         ]
-        liq_z0, liq_z1, liq_r0, liq_r1 = 0.011, 0.068, 0.0285, 0.0325
+        # Inner wall interpolates (0.0295, 0.012) -> (0.0355, 0.105) => r=0.03311 at z=0.068; inset by 0.4 mm
+        liq_profile = [
+            (0.0, 0.0105), (0.0255, 0.0105), (0.0290, 0.0124), (0.0326, 0.0680),
+            (0.0315, 0.0668), (0.0, 0.0664),
+        ]
         cat_name = 'cup'
 
     v_g, n_g, uv_g, f_g = revolve_profile(profile, sections=48)
@@ -703,10 +712,6 @@ def _build_glass_cup(seed: int, *, stemmed: bool = False) -> ProceduralAsset:
 
     # 65% of glasses contain water or amber tea/red wine meniscus for visual realism
     if float(rng.random()) < 0.65:
-        liq_profile = [
-            (0.0, liq_z0), (liq_r0, liq_z0), (liq_r1, liq_z1),
-            (liq_r1 - 0.001, liq_z1 - 0.001), (0.0, liq_z1 - 0.0015),
-        ]
         v_l, n_l, uv_l, f_l = revolve_profile(liq_profile, sections=40)
         liquid_choices = [
             [0.8, 0.4, 0.25],     # clear water
@@ -720,7 +725,7 @@ def _build_glass_cup(seed: int, *, stemmed: bool = False) -> ProceduralAsset:
     return ProceduralAsset(category=cat_name, seed=seed, submeshes=subs, mass_kg=0.22, friction=0.72)
 
 
-def _build_bottle(seed: int) -> ProceduralAsset:
+def _build_bottle(seed: int, *, category: str = 'bottle') -> ProceduralAsset:
     rng = np.random.default_rng(seed + 303)
     # Bordeaux-style bottle with real 3 mm glass wall
     profile = [
@@ -739,10 +744,12 @@ def _build_bottle(seed: int) -> ProceduralAsset:
     abs_rgb, accent, brand, sub = glass_variants[int(rng.integers(0, len(glass_variants)))]
     glass_mat = {'shader': 'dielectric', 'absorption': abs_rgb, 'ior': 1.52}
 
-    # Metallic foil neck capsule
+    # Metallic foil neck capsule: CCW profile strictly clearing outer glass neck/lip (r_lip=0.0160)
     foil_profile = [
-        (0.0, 0.2805), (0.0164, 0.2805), (0.0164, 0.269), (0.0150, 0.267),
-        (0.0150, 0.236), (0.0146, 0.236), (0.0146, 0.278), (0.0, 0.278),
+        (0.0148, 0.2360), (0.0156, 0.2360), (0.0156, 0.2665), (0.0170, 0.2690),
+        (0.0170, 0.2805), (0.0154, 0.2820), (0.0, 0.2820),
+        (0.0, 0.2805), (0.0150, 0.2805), (0.0163, 0.2792), (0.0163, 0.2692),
+        (0.0148, 0.2668),
     ]
     v_f, n_f, uv_f, f_f = revolve_profile(foil_profile, sections=36)
     foil_col = [accent[0] / 255.0, accent[1] / 255.0, accent[2] / 255.0]
@@ -750,12 +757,12 @@ def _build_bottle(seed: int) -> ProceduralAsset:
 
     # Printed paper label wrapped around cylindrical torso
     v_lb, n_lb, uv_lb, f_lb = cylinder_wrap_mesh(0.0384, 0.048, 0.145, theta_span=1.60 * math.pi, sections=36)
-    tex_name = f'bottle_label_{seed}.png'
+    tex_name = f'{category}_label_{seed}.png'
     label_img = generate_bottle_label_texture(brand=brand, subtitle=sub, accent_rgb=accent, seed=seed)
     label_mat = {'shader': 'omnipbr', 'rgba': [0.94, 0.92, 0.86, 1.0], 'texture': tex_name, 'roughness': 0.78, 'metallic': 0.0}
 
     return ProceduralAsset(
-        category='bottle',
+        category=category,
         seed=seed,
         submeshes=[
             SubMesh('glass_body', v_g, n_g, uv_g, f_g, glass_mat),
@@ -1044,7 +1051,7 @@ def _build_cloth_item(seed: int, *, category: str = 'napkin') -> ProceduralAsset
     )
 
 
-def build_procedural_asset(category: str, *, seed: int = 0) -> ProceduralAsset:
+def build_procedural_asset(category: str, *, seed: int = 0, fallback_to_mug: bool = False) -> ProceduralAsset:
     """Build a physically calibrated, multi-part procedural household asset with custom MDL materials."""
     cat = str(category or '').strip().lower()
     if cat == 'mug':
@@ -1054,7 +1061,7 @@ def build_procedural_asset(category: str, *, seed: int = 0) -> ProceduralAsset:
     if cat == 'wine_glass':
         return _build_glass_cup(seed, stemmed=True)
     if cat in ('bottle', 'wine_bottle'):
-        return _build_bottle(seed)
+        return _build_bottle(seed, category=cat)
     if cat == 'bowl':
         return _build_bowl(seed)
     if cat == 'plate':
@@ -1075,13 +1082,36 @@ def build_procedural_asset(category: str, *, seed: int = 0) -> ProceduralAsset:
         return _build_cloth_item(seed, category='napkin')
     if cat == 'kitchen_towel':
         return _build_cloth_item(seed, category='kitchen_towel')
-    # Fallback to mug for unrecognized clutter categories
-    return _build_mug(seed)
+    if fallback_to_mug:
+        return _build_mug(seed)
+    raise ValueError(f'Unsupported procedural asset category: {category!r}')
 
 
 # ---------------------------------------------------------------------------
 # OpenUSD material + mesh authoring helpers (shared by ovrtx_render & standalone export)
 # ---------------------------------------------------------------------------
+
+NON_COLLIDER_SUBMESHES = frozenset({'paper_label', 'foil_capsule', 'liquid', 'tissue', 'slot', 'buttons'})
+CONCAVE_CONTAINER_CATEGORIES = frozenset({'bowl', 'mug', 'cup', 'wine_glass', 'pen_holder'})
+
+
+def _stage_asset_ref(stage, target_path: Path) -> str:
+    """Return a portable POSIX relative path from the stage root layer when backed on disk."""
+    resolved = target_path.resolve()
+    try:
+        real_path = stage.GetRootLayer().realPath
+    except Exception:
+        real_path = ''
+    if real_path:
+        try:
+            rel = os.path.relpath(resolved, Path(real_path).resolve().parent).replace('\\', '/')
+            if not rel.startswith('../') and not rel.startswith('./'):
+                rel = './' + rel
+            return rel
+        except ValueError:
+            pass
+    return resolved.as_posix()
+
 
 def ensure_mdl_shaders(out_dir: Path) -> Path:
     """Copy RoboHome custom MDL shaders next to the USD stage so OVRTX resolves relative MDL paths."""
@@ -1096,15 +1126,20 @@ def ensure_mdl_shaders(out_dir: Path) -> Path:
 
 
 def materialize_asset_textures(asset: ProceduralAsset, tex_dir: Path) -> dict[str, Path]:
-    """Write procedural RGB textures to PNG files inside tex_dir and return filename -> Path map."""
+    """Atomically write procedural RGB textures to PNG files inside tex_dir and return filename -> Path map."""
     from PIL import Image
 
     tex_dir.mkdir(parents=True, exist_ok=True)
     out: dict[str, Path] = {}
     for fname, arr in asset.textures.items():
         p = tex_dir / fname
-        if not p.exists():
-            Image.fromarray(arr).save(p, compress_level=1)
+        tmp = p.with_name(f'.{p.stem}.{os.getpid()}.tmp.png')
+        try:
+            Image.fromarray(arr).save(tmp, format='PNG', compress_level=1)
+            os.replace(tmp, p)
+        finally:
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
         out[fname] = p.resolve()
     return out
 
@@ -1139,9 +1174,9 @@ def bind_procedural_material(
     sh.CreateImplementationSourceAttr(UsdShade.Tokens.sourceAsset)
 
     if kind == 'dielectric':
-        mdl_path = (mdl_dir / 'RoboHomeDielectric.mdl').resolve()
+        mdl_ref = _stage_asset_ref(stage, mdl_dir / 'RoboHomeDielectric.mdl')
         sub_id = 'RoboHomeFrostedDielectric' if float(mat_spec.get('roughness', 0.0)) > 1e-4 else 'RoboHomeDielectric'
-        sh.SetSourceAsset(Sdf.AssetPath(str(mdl_path)), 'mdl')
+        sh.SetSourceAsset(Sdf.AssetPath(mdl_ref), 'mdl')
         sh.SetSourceAssetSubIdentifier(sub_id, 'mdl')
         ab = mat_spec.get('absorption', [0.4, 0.3, 0.5])
         sh.CreateInput('absorption', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(float(ab[0]), float(ab[1]), float(ab[2])))
@@ -1149,8 +1184,8 @@ def bind_procedural_material(
         if sub_id == 'RoboHomeFrostedDielectric':
             sh.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(float(mat_spec.get('roughness', 0.08)))
     elif kind == 'ceramic':
-        mdl_path = (mdl_dir / 'RoboHomeCeramic.mdl').resolve()
-        sh.SetSourceAsset(Sdf.AssetPath(str(mdl_path)), 'mdl')
+        mdl_ref = _stage_asset_ref(stage, mdl_dir / 'RoboHomeCeramic.mdl')
+        sh.SetSourceAsset(Sdf.AssetPath(mdl_ref), 'mdl')
         sh.SetSourceAssetSubIdentifier('RoboHomeCeramic', 'mdl')
         bc = mat_spec.get('base_color', [0.92, 0.90, 0.86])
         sh.CreateInput('base_color', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(float(bc[0]), float(bc[1]), float(bc[2])))
@@ -1159,8 +1194,8 @@ def bind_procedural_material(
         sh.CreateInput('glaze_roughness', Sdf.ValueTypeNames.Float).Set(float(mat_spec.get('glaze_roughness', 0.07)))
         sh.CreateInput('glaze_weight', Sdf.ValueTypeNames.Float).Set(float(mat_spec.get('glaze_weight', 0.92)))
     elif kind == 'fabric':
-        mdl_path = (mdl_dir / 'RoboHomeFabric.mdl').resolve()
-        sh.SetSourceAsset(Sdf.AssetPath(str(mdl_path)), 'mdl')
+        mdl_ref = _stage_asset_ref(stage, mdl_dir / 'RoboHomeFabric.mdl')
+        sh.SetSourceAsset(Sdf.AssetPath(mdl_ref), 'mdl')
         sh.SetSourceAssetSubIdentifier('RoboHomeFabric', 'mdl')
         ft = mat_spec.get('fabric_tint', [1.0, 1.0, 1.0])
         sh.CreateInput('fabric_tint', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(float(ft[0]), float(ft[1]), float(ft[2])))
@@ -1169,15 +1204,15 @@ def bind_procedural_material(
         sh.CreateInput('sheen_weight', Sdf.ValueTypeNames.Float).Set(float(mat_spec.get('sheen_weight', 0.16)))
         if mat_spec.get('texture') and mat_spec['texture'] in tex_map:
             inp = sh.CreateInput('albedo', Sdf.ValueTypeNames.Asset)
-            inp.Set(str(tex_map[mat_spec['texture']]))
+            inp.Set(Sdf.AssetPath(_stage_asset_ref(stage, tex_map[mat_spec['texture']])))
             inp.GetAttr().SetColorSpace('sRGB')
         if mat_spec.get('normal_texture') and mat_spec['normal_texture'] in tex_map:
             ninp = sh.CreateInput('normal_map', Sdf.ValueTypeNames.Asset)
-            ninp.Set(str(tex_map[mat_spec['normal_texture']]))
+            ninp.Set(Sdf.AssetPath(_stage_asset_ref(stage, tex_map[mat_spec['normal_texture']])))
             ninp.GetAttr().SetColorSpace('raw')
         if mat_spec.get('roughness_texture') and mat_spec['roughness_texture'] in tex_map:
             rinp = sh.CreateInput('roughness_map', Sdf.ValueTypeNames.Asset)
-            rinp.Set(str(tex_map[mat_spec['roughness_texture']]))
+            rinp.Set(Sdf.AssetPath(_stage_asset_ref(stage, tex_map[mat_spec['roughness_texture']])))
             rinp.GetAttr().SetColorSpace('raw')
     else:
         sh.SetSourceAsset(Sdf.AssetPath('OmniPBR.mdl'), 'mdl')
@@ -1185,7 +1220,7 @@ def bind_procedural_material(
         rgba = mat_spec.get('rgba', [0.75, 0.75, 0.75, 1.0])
         if mat_spec.get('texture') and mat_spec['texture'] in tex_map:
             inp = sh.CreateInput('diffuse_texture', Sdf.ValueTypeNames.Asset)
-            inp.Set(str(tex_map[mat_spec['texture']]))
+            inp.Set(Sdf.AssetPath(_stage_asset_ref(stage, tex_map[mat_spec['texture']])))
             inp.GetAttr().SetColorSpace('sRGB')
             sh.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(1.0, 1.0, 1.0))
         else:
@@ -1214,6 +1249,8 @@ def author_procedural_asset_in_stage(
     looks_prefix: str = '/World/Looks/Procedural',
     opt_pbr: bool = True,
     add_physics: bool = False,
+    mass_kg_override: float | None = None,
+    friction_override: float | None = None,
 ) -> int:
     """Author a ProceduralAsset into an OpenUSD stage at (pos_xyz, yaw_rad) with custom MDL shaders."""
     from pxr import Gf, Sdf, UsdGeom, UsdPhysics, UsdShade, Vt
@@ -1224,13 +1261,22 @@ def author_procedural_asset_in_stage(
     if abs(yaw_rad) > 1e-5:
         UsdGeom.Xformable(root_xf).AddRotateZOp().Set(float(math.degrees(yaw_rad)))
 
+    phys_mat = None
     if add_physics:
+        eff_mass = float(mass_kg_override if mass_kg_override is not None else asset.mass_kg)
+        eff_fric = float(friction_override if friction_override is not None else asset.friction)
         UsdPhysics.RigidBodyAPI.Apply(root_xf.GetPrim())
         mass_api = UsdPhysics.MassAPI.Apply(root_xf.GetPrim())
-        mass_api.CreateMassAttr(float(asset.mass_kg))
+        mass_api.CreateMassAttr(eff_mass)
+        phys_mat = UsdShade.Material.Define(stage, f'{prim_root}/PhysicsMaterial')
+        pmat_api = UsdPhysics.MaterialAPI.Apply(phys_mat.GetPrim())
+        pmat_api.CreateStaticFrictionAttr(eff_fric)
+        pmat_api.CreateDynamicFrictionAttr(eff_fric)
+        pmat_api.CreateRestitutionAttr(0.05)
 
     UsdGeom.Scope.Define(stage, looks_prefix)
     safe_tag = prim_root.strip('/').replace('/', '_')
+    is_concave = asset.category in CONCAVE_CONTAINER_CATEGORIES
 
     for sidx, sm in enumerate(asset.submeshes):
         mpath = f'{prim_root}/{sm.name}'
@@ -1251,10 +1297,14 @@ def author_procedural_asset_in_stage(
             )
         mat_path = f'{looks_prefix}/{safe_tag}_{sidx}_{sm.name}'
         mat = bind_procedural_material(stage, mat_path, sm.material, mdl_dir=mdl_dir, tex_map=tex_map, opt_pbr=opt_pbr)
-        UsdShade.MaterialBindingAPI.Apply(mp.GetPrim()).Bind(mat)
-        if add_physics:
+        bind_api = UsdShade.MaterialBindingAPI.Apply(mp.GetPrim())
+        bind_api.Bind(mat)
+        if add_physics and sm.name not in NON_COLLIDER_SUBMESHES:
             UsdPhysics.CollisionAPI.Apply(mp.GetPrim())
-            UsdPhysics.MeshCollisionAPI.Apply(mp.GetPrim()).CreateApproximationAttr('convexHull')
+            approx = 'convexDecomposition' if (is_concave and sidx == 0) else 'convexHull'
+            UsdPhysics.MeshCollisionAPI.Apply(mp.GetPrim()).CreateApproximationAttr(approx)
+            if phys_mat is not None:
+                bind_api.Bind(phys_mat, materialPurpose='physics')
 
     return len(asset.submeshes)
 

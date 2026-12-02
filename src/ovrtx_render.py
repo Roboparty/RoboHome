@@ -675,10 +675,11 @@ def _sanitize_flat_face_normals(
     min_area: float = 0.01,
     min_edge: float = 0.15,
 ) -> tuple[np.ndarray, str]:
-    """Snap bevel-bleed vertex normals on large flat triangles to exact geometric face normals.
+    """Snap mild bevel-bleed vertex normals on large horizontal planar faces to exact geometric normals.
 
-    Prevents NVIDIA OVRTX PathTracing's smooth-normal shadow-terminator offset from shifting
-    shadow rays ~10-20 mm into objects resting on low-poly beveled tabletops and countertops.
+    Restricting to strictly horizontal triangles (`|fn_z| > 0.995`) with mild bevel tilt
+    (`0.90 < dot(vn, fn) < 0.9995`) prevents OVRTX PathTracing's smooth-normal shadow-terminator
+    offset on low-poly beveled countertops/tabletops while leaving curved/cylindrical furniture untouched.
     """
     if len(F) == 0 or len(VN) != len(V):
         return VN, 'vertex'
@@ -698,12 +699,15 @@ def _sanitize_flat_face_normals(
     if not np.any(large):
         return VN, 'vertex'
     fn_u = np.divide(fn, np.maximum(area2[:, None], 1e-12))
+    horiz = large & (np.abs(fn_u[:, 2]) > 0.995)
+    if not np.any(horiz):
+        return VN, 'vertex'
     n0, n1, n2 = VN[F[:, 0]], VN[F[:, 1]], VN[F[:, 2]]
     min_dot = np.minimum(
         np.minimum(np.sum(n0 * fn_u, axis=1), np.sum(n1 * fn_u, axis=1)),
         np.sum(n2 * fn_u, axis=1),
     )
-    tilted = large & (min_dot > 0.70) & (min_dot < 0.9995)
+    tilted = horiz & (min_dot > 0.90) & (min_dot < 0.9995)
     if not np.any(tilted):
         return VN, 'vertex'
     fv_n = VN[F].astype(np.float32, copy=True)
@@ -837,13 +841,32 @@ def default_clutter_closeup_cameras(
     width: int = 1280,
     height: int = 720,
     max_views: int = 4,
+    rooms: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """Build hero tabletop close-up cameras aimed at populated clutter clusters."""
+    """Build hero tabletop close-up cameras aimed at populated clutter clusters, staying inside room bounds."""
     by_surf: dict[str, list[dict[str, Any]]] = {}
     for item in clutter_items:
         sid = str(item.get('surface_entity_id') or '')
         if sid:
             by_surf.setdefault(sid, []).append(item)
+
+    room_bounds: dict[str, tuple[float, float, float, float]] = {}
+    for r in rooms or []:
+        b = r.get('bounds')
+        if b and len(b) == 4:
+            x0, y0, x1, y1 = [float(v) for v in b]
+            rb = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+            for key in (r.get('id'), r.get('name')):
+                if key:
+                    room_bounds[str(key)] = rb
+
+    def _find_room_box(rid: str, tx: float, ty: float) -> tuple[float, float, float, float] | None:
+        if rid and rid in room_bounds:
+            return room_bounds[rid]
+        for rb in room_bounds.values():
+            if rb[0] <= tx <= rb[2] and rb[1] <= ty <= rb[3]:
+                return rb
+        return None
 
     # Prioritize dining_table, kitchen_counter, coffee_table, desk/work_surface
     def _rank(kv):
@@ -852,17 +875,30 @@ def default_clutter_closeup_cameras(
         prio = 0 if 'dining' in low else (1 if 'kitchen' in low else (2 if 'coffee' in low else (3 if 'work' in low or 'desk' in low else 4)))
         return (prio, -len(items), sid)
 
+    az_candidates = ((0.72, -0.58), (-0.72, -0.58), (-0.72, 0.58), (0.72, 0.58))
     cams: list[dict[str, Any]] = []
     for sid, items in sorted(by_surf.items(), key=_rank)[:max_views]:
         pts = np.asarray([it['pos_m'] for it in items], dtype=np.float64)
         tgt = pts.mean(axis=0)
         span = float(np.linalg.norm(pts.max(axis=0)[:2] - pts.min(axis=0)[:2]))
         dist = max(0.68, min(1.25, 0.55 + 0.65 * span))
-        pos = tgt + np.array([0.72 * dist, -0.58 * dist, 0.42 * dist], dtype=np.float64)
+        rb = _find_room_box(str(items[0].get('room_id') or ''), float(tgt[0]), float(tgt[1]))
+        best_pos = tgt + np.array([0.72 * dist, -0.58 * dist, 0.42 * dist], dtype=np.float64)
+        if rb is not None:
+            best_margin = -1e9
+            for dx_f, dy_f in az_candidates:
+                cand = tgt + np.array([dx_f * dist, dy_f * dist, 0.42 * dist], dtype=np.float64)
+                margin = min(cand[0] - rb[0], rb[2] - cand[0], cand[1] - rb[1], rb[3] - cand[1])
+                if margin > best_margin:
+                    best_margin = margin
+                    best_pos = cand
+            # Clamp inside room with 0.18 m wall clearance if all corners were tight
+            best_pos[0] = float(np.clip(best_pos[0], rb[0] + 0.18, rb[2] - 0.18))
+            best_pos[1] = float(np.clip(best_pos[1], rb[1] + 0.18, rb[3] - 0.18))
         safe = ''.join(ch if ch.isalnum() or ch == '_' else '_' for ch in sid)
         cams.append(dict(
             name=f'closeup_{safe}',
-            pos=[round(float(x), 4) for x in pos],
+            pos=[round(float(x), 4) for x in best_pos],
             target=[round(float(x), 4) for x in tgt],
             up=[0.0, 0.0, 1.0],
             fovy=40.0,
@@ -967,6 +1003,11 @@ def build_wholehome_stage(
         if part.get('entity') in hidden:
             continue
         m = dict(part['material'])
+        if cinematic_preset and m.get('texture') and not m.get('metallic_texture'):
+            # Fix glTF 2.0 default (metallicFactor=1, roughnessFactor=1) BEFORE DR clips roughness
+            if float(m.get('metallic', 0.0)) >= 0.99 and float(m.get('roughness', 0.0)) >= 0.99:
+                m['metallic'] = 0.0
+                m['roughness'] = 0.52
         if rand['enabled']:
             if '02_Walls_Lower' in cols:
                 wt = rand['wall_tint']
@@ -991,12 +1032,6 @@ def build_wholehome_stage(
         )
         is_furn_glass = (not is_win_glass) and float(m.get('transmission', 0.0)) > 0.5
         glass_kind = 'window' if is_win_glass else ('furniture' if is_furn_glass else 'none')
-        if cinematic_preset and m.get('texture') and not m.get('metallic_texture'):
-            # Fix glTF 2.0 default (metallicFactor=1, roughnessFactor=1) leaked on textured non-metal furniture
-            if float(m.get('metallic', 0.0)) >= 0.99 and float(m.get('roughness', 0.0)) >= 0.99:
-                m = dict(m)
-                m['metallic'] = 0.0
-                m['roughness'] = 0.52
         if opt_pbr:
             mat = _build_material_omnipbr(stage, mat_cache, m, tex_dir, png_cache, glass_kind=glass_kind)
         else:
@@ -1009,7 +1044,10 @@ def build_wholehome_stage(
         mp.CreateSubdivisionSchemeAttr('none')
         mp.CreateDoubleSidedAttr(True)
         if VN is not None and len(VN) == len(V):
-            clean_n, n_interp = _sanitize_flat_face_normals(V, VN, F)
+            if cinematic_preset:
+                clean_n, n_interp = _sanitize_flat_face_normals(V, VN, F)
+            else:
+                clean_n, n_interp = VN, 'vertex'
             mp.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(clean_n, np.float32)))
             mp.SetNormalsInterpolation(n_interp)
         if VT is not None and len(VT) == len(V):
@@ -1116,18 +1154,30 @@ def build_wholehome_stage(
                 UsdGeom.Xformable(dl).AddTranslateOp().Set(Gf.Vec3d(lx, ly, 2.92))
 
         if use_practical_lamps:
-            # Add warm 2700 K accent sphere lights inside existing scene table/floor lamps (just below opaque shade rim)
+            # Add warm 2750 K accent sphere lights inside existing scene table/floor lamps (respecting hidden_entities)
+            lamp_eids = {
+                str(row['entity_id'])
+                for row in manifest.get('entities', [])
+                if isinstance(row, dict)
+                and row.get('entity_id')
+                and any(k in str(row.get('category', '')).lower() for k in ('lamp', 'light'))
+            }
             lamp_bounds: dict[str, list[tuple[list[float], list[float]]]] = {}
             for p in E.get('parts', []):
                 eid = str(p.get('entity') or '')
-                if 'lamp' in eid.lower() and p.get('lo') and p.get('hi'):
+                if not eid or eid in hidden:
+                    continue
+                low_eid = eid.lower()
+                if (eid in lamp_eids or 'lamp' in low_eid or 'lighting' in low_eid) and p.get('lo') and p.get('hi'):
                     lamp_bounds.setdefault(eid, []).append((p['lo'], p['hi']))
             for lidx, (leid, blist) in enumerate(sorted(lamp_bounds.items())):
                 l_lo = [min(b[0][k] for b in blist) for k in range(3)]
                 l_hi = [max(b[1][k] for b in blist) for k in range(3)]
+                h_lamp = l_hi[2] - l_lo[2]
                 lx = 0.5 * (l_lo[0] + l_hi[0])
                 ly = 0.5 * (l_lo[1] + l_hi[1])
-                lz = l_lo[2] + 0.58 * (l_hi[2] - l_lo[2])
+                # Floor lamps (>1 m) carry the shade near the top; table lamps sit around 58% height
+                lz = (l_lo[2] + min(0.82 * h_lamp, max(0.55 * h_lamp, h_lamp - 0.18))) if h_lamp > 1.0 else (l_lo[2] + 0.58 * h_lamp)
                 sl = UsdLux.SphereLight.Define(stage, f'/World/Home/Lights/practical_lamp_{lidx:02d}')
                 sl.CreateRadiusAttr(0.055)
                 sl.CreateIntensityAttr(2400.0 * l_scale)
@@ -1154,8 +1204,8 @@ def build_wholehome_stage(
         proc_tex_dir = out_usd.parent / '_procedural_textures'
         for cidx, item in enumerate(resolved_clutter):
             cat = str(item.get('category', 'mug'))
-            vseed = int(item.get('variant_seed', cidx + int(clutter_seed) * 17))
-            asset = build_procedural_asset(cat, seed=vseed)
+            vseed = int(item.get('variant_seed', cidx))
+            asset = build_procedural_asset(cat, seed=vseed, fallback_to_mug=True)
             if any(str(sm.material.get('shader', '')).lower() == 'dielectric' for sm in asset.submeshes):
                 has_dielectrics = True
             px, py, pz = item['pos_m']
@@ -1192,7 +1242,9 @@ def build_wholehome_stage(
         tgt = Gf.Vec3d(*cc['target'])
         up = Gf.Vec3d(*cc.get('up', (0, 0, 1)))
         UsdGeom.Xformable(cam).AddTransformOp().Set(Gf.Matrix4d().SetLookAt(pos, tgt, up).GetInverse())
-        ha = 20.955
+        # On a metersPerUnit=1.0 stage, UsdGeomCamera aperture/focalLength are in tenths of meters (0.20955 => 20.955 mm).
+        # Use exact physical 20.955 mm sensor width when DOF is enabled so circle-of-confusion scales accurately.
+        ha = 0.20955 if (dof_fstop is not None and float(dof_fstop) > 0.0) else 20.955
         va = ha * cc['height'] / cc['width']
         focal = float(va / 2.0 / math.tan(math.radians(cc['fovy']) / 2.0))
         cam.CreateHorizontalApertureAttr(ha)
@@ -1381,11 +1433,21 @@ def main(argv=None) -> int:
     E = load_export_json(export_dir)
     manifest = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path and manifest_path.is_file() else {}
     clutter_items: list[dict[str, Any]] | None = None
-    if args.clutter is not None and args.clutter.is_file():
+    if args.clutter is not None:
+        if not args.clutter.is_file():
+            raise FileNotFoundError(f'--clutter file not found: {args.clutter}')
         cdata = json.loads(args.clutter.read_text(encoding='utf-8'))
-        clutter_items = cdata.get('objects', cdata) if isinstance(cdata, dict) else list(cdata)
+        if isinstance(cdata, dict):
+            if 'objects' not in cdata or not isinstance(cdata['objects'], list):
+                raise ValueError(f'--clutter JSON dict must contain an "objects" list: {args.clutter}')
+            clutter_items = cdata['objects']
+        elif isinstance(cdata, list):
+            clutter_items = cdata
+        else:
+            raise ValueError(f'--clutter JSON must be a list or {{"objects": [...]}}: {args.clutter}')
     elif args.auto_clutter:
-        bin_arc = load_binary_mesh_archive(export_dir, E.get('parts', []), auto_build_cache=True, cache_dir=args.out)
+        cache_dir = None if args.share_export_cache else args.out
+        bin_arc = load_binary_mesh_archive(export_dir, E.get('parts', []), auto_build_cache=True, cache_dir=cache_dir)
         clutter_items = _auto_generate_scene_clutter(
             export_dir, E, manifest, bin_arc,
             seed=args.clutter_seed, max_per_surface=args.clutter_max_per_surface,
@@ -1396,11 +1458,12 @@ def main(argv=None) -> int:
         )
 
     req_views = [v.strip() for v in args.views.split(',') if v.strip()] if args.views else None
+    rooms_norm = normalize_rooms(manifest)
     cams = default_room_cameras(
         manifest, E, width=args.width, height=args.height, all_rooms=args.all_rooms, views=req_views,
     )
     if args.clutter_closeups and clutter_items:
-        cams.extend(default_clutter_closeup_cameras(clutter_items, width=args.width, height=args.height))
+        cams.extend(default_clutter_closeup_cameras(clutter_items, width=args.width, height=args.height, rooms=rooms_norm))
 
     products, meta = build_wholehome_stage(
         export_dir,
