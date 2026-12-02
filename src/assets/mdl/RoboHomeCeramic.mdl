@@ -1,0 +1,30 @@
+mdl 1.7;
+import ::df::*;
+
+// Two-layer glazed ceramic / porcelain / waxy organic surface with Fresnel clearcoat over diffuse base.
+export material RoboHomeCeramic(
+    uniform color base_color = color(0.92, 0.90, 0.86),
+    uniform float base_roughness = 0.35,
+    uniform float glaze_ior = 1.52,
+    uniform float glaze_roughness = 0.08,
+    uniform float glaze_weight = 0.92
+) = material(
+    thin_walled: false,
+    surface: material_surface(
+        scattering: df::fresnel_layer(
+            ior: glaze_ior,
+            weight: glaze_weight,
+            layer: df::microfacet_ggx_smith_bsdf(
+                roughness_u: glaze_roughness,
+                roughness_v: glaze_roughness,
+                tint: color(1.0),
+                mode: df::scatter_reflect
+            ),
+            base: df::diffuse_reflection_bsdf(
+                tint: base_color,
+                roughness: base_roughness
+            )
+        )
+    ),
+    ior: color(glaze_ior)
+);

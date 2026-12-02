@@ -191,13 +191,17 @@ def _upward_deck_z(
             if np.any(use_mask):
                 uz = z_cent[use_mask]
                 ua = areas[use_mask]
-                bins = np.floor((uz - z_min) / bin_m).astype(np.int64)
+                fine_bin = min(bin_m, 0.008)
+                bins = np.floor((uz - z_min) / fine_bin).astype(np.int64)
                 bin_area: dict[int, float] = {}
                 for b, a in zip(bins, ua):
                     bin_area[int(b)] = bin_area.get(int(b), 0.0) + float(a)
-                best_bin = max(bin_area, key=bin_area.get)
-                band_lo = z_min + (best_bin - 0.5) * bin_m
-                band_hi = z_min + (best_bin + 1.5) * bin_m
+                max_area = max(bin_area.values())
+                # Choose the highest dominant horizontal layer (>=45% of peak bin area)
+                # so an exposed countertop slab is never averaged down with a hidden cabinet top beneath it.
+                best_bin = max(b for b, a in bin_area.items() if a >= 0.45 * max_area)
+                band_lo = z_min + (best_bin - 0.25) * fine_bin
+                band_hi = z_min + (best_bin + 1.25) * fine_bin
                 in_band = use_mask & (z_cent >= band_lo) & (z_cent <= band_hi)
                 deck_z = float(np.average(z_cent[in_band], weights=areas[in_band]))
                 deck_verts = np.vstack([v0[in_band], v1[in_band], v2[in_band]])

@@ -31,6 +31,7 @@ CATALOG_BY_SURFACE: dict[str, list[dict[str, Any]]] = {
     ],
     'dining_table': [
         {'category': 'plate', 'shape': 'cylinder', 'radius_m': 0.125, 'height_m': 0.025, 'mass_kg': 0.42, 'friction': 0.70, 'rgba': [0.94, 0.94, 0.92, 1.0]},
+        {'category': 'wine_glass', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.195, 'mass_kg': 0.18, 'friction': 0.70, 'rgba': [0.85, 0.90, 0.94, 1.0]},
         {'category': 'cup', 'shape': 'cylinder', 'radius_m': 0.040, 'height_m': 0.11, 'mass_kg': 0.20, 'friction': 0.72, 'rgba': [0.35, 0.56, 0.78, 1.0]},
         {'category': 'bottle', 'shape': 'cylinder', 'radius_m': 0.042, 'height_m': 0.25, 'mass_kg': 0.65, 'friction': 0.65, 'rgba': [0.20, 0.45, 0.28, 1.0]},
         {'category': 'napkin', 'shape': 'box', 'radius_m': 0.095, 'height_m': 0.010, 'mass_kg': 0.06, 'friction': 0.92, 'deformable': True, 'rgba': [0.90, 0.86, 0.78, 1.0]},
@@ -206,8 +207,13 @@ def populate_support_surfaces(
         origin_xy = surf.get('cell_origin_xy_m')
         cell_size = surf.get('cell_size_m')
 
+        # Shuffle catalog per surface and draw without replacement first for natural vignette diversity
+        perm = rng.permutation(len(catalog))
         for k in range(target_n):
-            spec = catalog[int(rng.integers(0, len(catalog)))]
+            if k < len(perm):
+                spec = catalog[int(perm[k])]
+            else:
+                spec = catalog[int(rng.integers(0, len(catalog)))]
             rad = float(spec['radius_m'])
             h_m = float(spec['height_m'])
             lo_x = x0 + edge_margin_m + rad
@@ -240,6 +246,8 @@ def populate_support_surfaces(
                     'surface_entity_id': surf['entity_id'],
                     'room_id': surf.get('room_id', ''),
                     'pos_m': [round(px, 4), round(py, 4), round(z_bot + 0.5 * h_m, 4)],
+                    'z_base_m': round(z_top, 4),
+                    'variant_seed': int(seed) * 97 + sidx * 13 + k,
                     'yaw_rad': round(float(rng.uniform(-np.pi, np.pi)), 4),
                     'radius_m': rad,
                     'height_m': h_m,
@@ -314,8 +322,13 @@ def inject_clutter_into_mjcf(mjcf_path: Path, placements: list[dict[str, Any]]) 
     return added
 
 
-def inject_clutter_into_usd(usd_path: Path, placements: list[dict[str, Any]]) -> int:
-    """Inject clutter placements as dynamic UsdPhysics rigid bodies into an existing OpenUSD stage."""
+def inject_clutter_into_usd(usd_path: Path, placements: list[dict[str, Any]], *, use_procedural: bool = True) -> int:
+    """Inject clutter placements as dynamic UsdPhysics rigid bodies into an existing OpenUSD stage.
+
+    When `use_procedural=True` (default), authors high-detail multi-part procedural meshes
+    (revolved glassware/ceramics, books, tissue boxes, woven cloths) with custom MDL shaders
+    and convex-hull collision approximations.
+    """
     try:
         from pxr import Gf, Usd, UsdGeom, UsdPhysics
     except ImportError as exc:
@@ -327,6 +340,37 @@ def inject_clutter_into_usd(usd_path: Path, placements: list[dict[str, Any]]) ->
     if stage.GetPrimAtPath('/World/Clutter'):
         stage.RemovePrim('/World/Clutter')
     UsdGeom.Xform.Define(stage, '/World/Clutter')
+
+    if use_procedural:
+        from procedural_assets import author_procedural_asset_in_stage, build_procedural_asset, ensure_mdl_shaders
+
+        mdl_dir = ensure_mdl_shaders(usd_path.parent)
+        tex_dir = usd_path.parent / '_procedural_textures'
+        added = 0
+        for idx, item in enumerate(placements):
+            name = f"{_safe_name(item['object_id'])}_{idx:02d}"
+            bpath = f'/World/Clutter/{name}'
+            px, py, pz = item['pos_m']
+            z_base = float(item.get('z_base_m', pz - 0.5 * float(item['height_m'])))
+            yaw = float(item.get('yaw_rad', 0.0))
+            vseed = int(item.get('variant_seed', idx))
+            asset = build_procedural_asset(str(item['category']), seed=vseed)
+            author_procedural_asset_in_stage(
+                stage,
+                bpath,
+                asset,
+                pos_xyz=(float(px), float(py), z_base + 0.001),
+                yaw_rad=yaw,
+                mdl_dir=mdl_dir,
+                tex_dir=tex_dir,
+                looks_prefix='/World/Looks/Clutter',
+                opt_pbr=True,
+                add_physics=True,
+            )
+            added += 1
+        stage.GetRootLayer().Save()
+        del stage
+        return added
 
     added = 0
     for idx, item in enumerate(placements):

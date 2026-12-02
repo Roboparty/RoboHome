@@ -172,6 +172,8 @@ def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, widt
                    ovrtx_gpu, ovrtx_mode, ovrtx_hdri=None, ovrtx_cache=None,
                    ovrtx_preset=None, ovrtx_randomize_seed=None,
                    ovrtx_randomize_split=None, ovrtx_wb_gains=None,
+                   ovrtx_clutter=None, ovrtx_auto_clutter=False,
+                   ovrtx_practical_lamps=False,
                    profile='presentation', views=None):
     command = [str(ovrtx_python), '-B', str(OVRTX_SCRIPT),
                '--export', str(export_dir), '--manifest', str(manifest),
@@ -192,6 +194,12 @@ def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, widt
             command.extend(['--randomize-split', str(ovrtx_randomize_split)])
     if ovrtx_wb_gains:
         command.extend(['--wb-gains', str(ovrtx_wb_gains)])
+    if ovrtx_clutter:
+        command.extend(['--clutter', str(ovrtx_clutter)])
+    if ovrtx_auto_clutter:
+        command.append('--auto-clutter')
+    if ovrtx_practical_lamps:
+        command.append('--practical-lamps')
     if views is not None:
         command.extend(['--views', ','.join(_normalize_views(views))])
     return command
@@ -282,7 +290,9 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                 renderer='blender', ovrtx_python=None, ovrtx_gpu=None,
                 ovrtx_mode=None, ovrtx_hdri=None, ovrtx_cache=None,
                 ovrtx_preset=None, ovrtx_randomize_seed=None,
-                ovrtx_randomize_split=None, ovrtx_wb_gains=None):
+                ovrtx_randomize_split=None, ovrtx_wb_gains=None,
+                ovrtx_clutter=None, ovrtx_auto_clutter=False,
+                ovrtx_practical_lamps=False):
     """Render a verified case and return a process-style status code."""
     if renderer not in RENDERERS:
         choices = ', '.join(RENDERERS)
@@ -359,6 +369,8 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                     ovrtx_hdri=actual_ovrtx_hdri, ovrtx_cache=actual_ovrtx_cache,
                     ovrtx_preset=ovrtx_preset, ovrtx_randomize_seed=ovrtx_randomize_seed,
                     ovrtx_randomize_split=ovrtx_randomize_split, ovrtx_wb_gains=ovrtx_wb_gains,
+                    ovrtx_clutter=ovrtx_clutter, ovrtx_auto_clutter=ovrtx_auto_clutter,
+                    ovrtx_practical_lamps=ovrtx_practical_lamps,
                     profile=profile, views=views,
                 )
                 with _timed_phase(summary, 'ovrtx_s'):
@@ -462,10 +474,13 @@ def main(argv=None):
     parser.add_argument('--ovrtx-mode', choices=('PathTracing', 'RealTimePathTracing'))
     parser.add_argument('--ovrtx-hdri', type=Path, help='Optional exterior latlong HDRI (.exr/.hdr) for OVRTX')
     parser.add_argument('--ovrtx-cache', type=Path, help='Persistent OVRTX shader/DDC cache directory')
-    parser.add_argument('--ovrtx-preset', choices=('opt_pbr', 'opt_pbr_bright', 'baseline'), help='Optional OVRTX lighting/render preset')
+    parser.add_argument('--ovrtx-preset', choices=('opt_pbr', 'opt_pbr_bright', 'opt_pbr_cinematic', 'baseline'), help='Optional OVRTX lighting/render preset')
     parser.add_argument('--ovrtx-randomize-seed', type=int, help='Optional deterministic appearance randomization seed for OVRTX')
     parser.add_argument('--ovrtx-randomize-split', choices=('train', 'test'), help='Disjoint train/test randomization split for OVRTX')
     parser.add_argument('--ovrtx-wb-gains', help='Optional comma-separated post-tonemap white-balance gains for OVRTX')
+    parser.add_argument('--ovrtx-clutter', type=Path, help='Optional clutter_manifest.json for OVRTX procedural prop rendering')
+    parser.add_argument('--ovrtx-auto-clutter', action='store_true', help='Auto-populate tabletops with procedural MDL household props in OVRTX')
+    parser.add_argument('--ovrtx-practical-lamps', action='store_true', help='Enable warm 2700K practical lamp lights in OVRTX')
     args = parser.parse_args(argv)
     try:
         return render_case(args.case, samples=args.samples, width=args.width, height=args.height,
@@ -475,7 +490,9 @@ def main(argv=None):
                            ovrtx_gpu=args.ovrtx_gpu, ovrtx_mode=args.ovrtx_mode,
                            ovrtx_hdri=args.ovrtx_hdri, ovrtx_cache=args.ovrtx_cache,
                            ovrtx_preset=args.ovrtx_preset, ovrtx_randomize_seed=args.ovrtx_randomize_seed,
-                           ovrtx_randomize_split=args.ovrtx_randomize_split, ovrtx_wb_gains=args.ovrtx_wb_gains)
+                           ovrtx_randomize_split=args.ovrtx_randomize_split, ovrtx_wb_gains=args.ovrtx_wb_gains,
+                           ovrtx_clutter=args.ovrtx_clutter, ovrtx_auto_clutter=args.ovrtx_auto_clutter,
+                           ovrtx_practical_lamps=args.ovrtx_practical_lamps)
     except RenderCaseError as error:
         print(f'Render failed: {error}', file=sys.stderr)
         return 2
