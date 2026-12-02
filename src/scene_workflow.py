@@ -62,6 +62,8 @@ def main() -> int:
     subparsers.add_parser('place-dining', help='Rotate the reviewed dining group and place its west end against the wall', add_help=False)
     subparsers.add_parser('decorate-scene', help='Add marked plants, tile wet-area floors and use wood on the marked wardrobe doors', add_help=False)
     subparsers.add_parser('revise-home', help='Apply the reviewed room, glazing, lighting and structural surface corrections', add_help=False)
+    subparsers.add_parser('export-sim', help='Export unified OpenUSD (UsdPhysics) + multi-part colliders + articulation + MuJoCo MJCF', add_help=False)
+    subparsers.add_parser('populate-clutter', help='Populate detected horizontal support surfaces with collision-free manipulable objects', add_help=False)
     args, forwarded = parser.parse_known_args()
 
     if args.stage == 'build-shell':
@@ -78,6 +80,10 @@ def main() -> int:
         command = [str(ROOT / 'run_home_revision.py'), *forwarded]
     elif args.stage == 'decorate-scene':
         command = [str(ROOT / 'run_marked_decoration.py'), *forwarded]
+    elif args.stage == 'export-sim':
+        command = [str(ROOT / 'export_sim_usd.py'), *forwarded]
+    elif args.stage == 'populate-clutter':
+        command = [str(ROOT / 'populate_clutter.py'), *forwarded]
     else:
         command = [str(TASK_PIPELINE), args.stage, *forwarded]
     environment = os.environ.copy()

@@ -95,11 +95,13 @@ def main(argv=None) -> int:
     ap.add_argument('--arch-max-tex', type=int, default=2048, help='max texture size for floors, walls, and ceilings')
     ap.add_argument('--max-tex', type=int, default=1024, help='max texture size for furniture and props')
     ap.add_argument('--write-png', action='store_true', help='also write PNG files alongside .npy arrays')
+    ap.add_argument('--binary-only', action='store_true', help='write compact binary .npz meshes only (skip slow ASCII .obj)')
     args = ap.parse_args(argv)
 
     out = args.out
     (out / 'meshes').mkdir(parents=True, exist_ok=True)
     (out / 'textures').mkdir(exist_ok=True)
+    bin_meshes: dict[str, np.ndarray] = {}
 
     deps = bpy.context.evaluated_depsgraph_get()
     images: dict[str, dict | None] = {}
@@ -312,31 +314,39 @@ def main(argv=None) -> int:
                 continue
 
             name = f'm{oi:04d}_{slot}.obj'
-            with (out / 'meshes' / name).open('w', encoding='utf-8') as fh:
-                np.savetxt(fh, uq[:, :3], fmt='v %.6f %.6f %.6f')
-                if t is not None:
-                    np.savetxt(fh, uq[:, 6:8], fmt='vt %.6f %.6f')
-                np.savetxt(fh, uq[:, 3:6], fmt='vn %.5f %.5f %.5f')
-                if t is not None:
-                    np.savetxt(
-                        fh,
-                        np.c_[
-                            faces[:, 0], faces[:, 0], faces[:, 0],
-                            faces[:, 1], faces[:, 1], faces[:, 1],
-                            faces[:, 2], faces[:, 2], faces[:, 2],
-                        ],
-                        fmt='f %d/%d/%d %d/%d/%d %d/%d/%d',
-                    )
-                else:
-                    np.savetxt(
-                        fh,
-                        np.c_[faces[:, 0], faces[:, 0], faces[:, 1], faces[:, 1], faces[:, 2], faces[:, 2]],
-                        fmt='f %d//%d %d//%d %d//%d',
-                    )
+            stem = name[:-4]
+            bin_meshes[f'{stem}__v'] = np.ascontiguousarray(uq[:, :3], dtype=np.float32)
+            bin_meshes[f'{stem}__vn'] = np.ascontiguousarray(uq[:, 3:6], dtype=np.float32)
+            if t is not None:
+                bin_meshes[f'{stem}__vt'] = np.ascontiguousarray(uq[:, 6:8], dtype=np.float32)
+            bin_meshes[f'{stem}__f'] = np.ascontiguousarray(faces - 1, dtype=np.int32)
+            if not args.binary_only:
+                with (out / 'meshes' / name).open('w', encoding='utf-8') as fh:
+                    np.savetxt(fh, uq[:, :3], fmt='v %.6f %.6f %.6f')
+                    if t is not None:
+                        np.savetxt(fh, uq[:, 6:8], fmt='vt %.6f %.6f')
+                    np.savetxt(fh, uq[:, 3:6], fmt='vn %.5f %.5f %.5f')
+                    if t is not None:
+                        np.savetxt(
+                            fh,
+                            np.c_[
+                                faces[:, 0], faces[:, 0], faces[:, 0],
+                                faces[:, 1], faces[:, 1], faces[:, 1],
+                                faces[:, 2], faces[:, 2], faces[:, 2],
+                            ],
+                            fmt='f %d/%d/%d %d/%d/%d %d/%d/%d',
+                        )
+                    else:
+                        np.savetxt(
+                            fh,
+                            np.c_[faces[:, 0], faces[:, 0], faces[:, 1], faces[:, 1], faces[:, 2], faces[:, 2]],
+                            fmt='f %d//%d %d//%d %d//%d',
+                        )
             parts.append(
                 dict(
                     info,
                     file=name,
+                    bin_key=stem,
                     slot=int(slot),
                     material=m,
                     lo=p.min(0).tolist(),
@@ -348,6 +358,8 @@ def main(argv=None) -> int:
         ev.to_mesh_clear()
         if oi % 50 == 0:
             print('exported', oi, '/', len(objs), flush=True)
+
+    np.savez(out / 'meshes_bin.npz', **bin_meshes)
 
     lights = [
         dict(
