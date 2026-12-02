@@ -13,6 +13,7 @@ by Haifeng Zhang<sup>†</sup>, Yuchen Wang<sup>‡</sup>, Yuchen Bian<sup>‡</
 
 ## News
 
+- 💬 **December 2, 2026:** We started a [RoboHome WeChat group](#wechat-group) to discuss scene and motion generation. Scan the QR code to join.
 - ⭐ **December 2, 2026:** RoboHome reached **100 GitHub stars** the day after the code release. Thank you for the support!
 - 🚀 **December 1, 2026:** We released the [RoboHome scene generation code](#code) and its [installation and usage guide](USAGE.md).
 
