@@ -83,7 +83,7 @@ With the runtime and assets configured, this example uses a bundled plan for a t
 ```sh
 unset RHG_RPLAN_SEEDS
 CASE="$PWD/src/engine/runs/text-two-bedrooms"
-python3.10 scene_workflow.py build-shell --case "$CASE" --description "两室住宅，需要厨房、客厅和阳台"
+python3.10 scene_workflow.py build-shell --case "$CASE" --description "A home with 2 bedrooms, a kitchen, a living room, and a balcony"
 python3.10 scene_workflow.py prepare --case "$CASE"
 python3.10 scene_workflow.py execute --case "$CASE"
 python3.10 scene_workflow.py audit --case "$CASE"
@@ -105,9 +105,9 @@ The code is licensed under [Apache 2.0](LICENSE). External assets and datasets r
 
 ## WeChat Group
 
-用微信扫描下方二维码，加入「RoboHome 场景&动作生成」交流群。本次邀请在 2026 年 12 月 9 日前有效。
+Scan the QR code in WeChat to join the RoboHome Scene and Motion Generation group. Please use this invitation before December 9, 2026.
 
-<img src="docs/community/wechat-group.png" alt="RoboHome 场景与动作生成微信群二维码" width="280">
+<img src="docs/community/wechat-group.png" alt="QR code for the RoboHome Scene and Motion Generation WeChat group" width="280">
 
 ## Citation
 

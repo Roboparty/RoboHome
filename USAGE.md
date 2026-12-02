@@ -73,7 +73,7 @@ The repository includes five hand-authored demonstration floor plans with one or
 ```sh
 unset RHG_RPLAN_SEEDS
 CASE="$PWD/src/engine/runs/text-two-bedrooms"
-python3 scene_workflow.py build-shell --case "$CASE" --description "两室住宅，需要厨房、客厅和阳台"
+python3 scene_workflow.py build-shell --case "$CASE" --description "A home with 2 bedrooms, a kitchen, a living room, and a balcony"
 python3 scene_workflow.py prepare --case "$CASE"
 python3 scene_workflow.py execute --case "$CASE"
 python3 scene_workflow.py audit --case "$CASE"
