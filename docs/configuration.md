@@ -48,6 +48,11 @@ Asset curation scripts use the following variables (`tools/asset_curation/site.e
 | `RHG_OVRTX_MODE` | OVRTX render mode (`PathTracing` or `RealTimePathTracing`; default `PathTracing`). |
 | `RHG_OVRTX_HDRI` | Optional exterior latlong `.exr` / `.hdr` sky map. |
 | `RHG_OVRTX_CACHE` | Persistent OVRTX shader/DDC cache directory for warm startup across runs. |
+| `RHG_VISUAL_ASSET_CACHE` | Optional local cache directory for pinned CC0 Poly Haven HDRIs and 2K PBR sets (`src/visual_assets.py`). |
+
+### Procedural household assets & cinematic MDL rendering
+
+`src/procedural_assets.py` (or `scene_workflow.py generate-asset --category <cat> --out <dir>`) generates watertight multi-part household assets (`mug`, `cup`, `wine_glass`, `bottle`, `bowl`, `plate`, `apple`, `book`, `notebook`, `tissue_box`, `remote`, `pen_holder`, `napkin`, `kitchen_towel`) with procedural PBR textures and custom MDL 1.7 shaders (`src/assets/mdl/RoboHomeDielectric.mdl`, `RoboHomeFabric.mdl`, `RoboHomeCeramic.mdl`). Pass `--ovrtx-preset opt_pbr_cinematic --ovrtx-auto-clutter` to `render_case.py` (or `--preset opt_pbr_cinematic --auto-clutter --clutter-closeups` directly to `src/ovrtx_render.py`) to populate validated tabletops with diverse procedural props, enable 2750 K practical lamp accents, and sanitize low-poly beveled flat normals for clean PathTracing contact shadows.
 
 To relocate paths in your own data, set `RHG_OLD_DATA_ROOT` to the original absolute prefix and create rewritten copies:
 

@@ -1,0 +1,42 @@
+mdl 1.7;
+import ::df::*;
+
+// Smooth physical dielectric with Beer-Lambert volume absorption for glass walls, bottles, and liquids.
+// absorption: natural-log absorption coefficient per metre for R, G, B.
+export material RoboHomeDielectric(
+    uniform color absorption = color(0.4, 0.3, 0.5),
+    uniform float dielectric_ior = 1.52
+) = material(
+    thin_walled: false,
+    surface: material_surface(
+        scattering: df::specular_bsdf(
+            tint: color(1.0),
+            mode: df::scatter_reflect_transmit
+        )
+    ),
+    volume: material_volume(
+        absorption_coefficient: absorption
+    ),
+    ior: color(dielectric_ior)
+);
+
+// Frosted / micro-rough dielectric for translucent plastics, milk glass, or etched glassware.
+export material RoboHomeFrostedDielectric(
+    uniform color absorption = color(2.0, 2.0, 2.0),
+    uniform float dielectric_ior = 1.49,
+    uniform float roughness = 0.08
+) = material(
+    thin_walled: false,
+    surface: material_surface(
+        scattering: df::microfacet_ggx_smith_bsdf(
+            roughness_u: roughness,
+            roughness_v: roughness,
+            tint: color(1.0),
+            mode: df::scatter_reflect_transmit
+        )
+    ),
+    volume: material_volume(
+        absorption_coefficient: absorption
+    ),
+    ior: color(dielectric_ior)
+);

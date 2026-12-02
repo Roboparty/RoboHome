@@ -1,0 +1,51 @@
+mdl 1.7;
+import ::OmniPBR::*;
+import ::state::*;
+import ::df::*;
+
+// Woven cloth / towel / napkin material with grazing-angle fabric sheen and hem border darkening.
+// Supports both procedural and 2K scanned albedo/normal/roughness textures.
+export material RoboHomeFabric(
+    uniform texture_2d albedo = texture_2d(),
+    uniform texture_2d normal_map = texture_2d(),
+    uniform texture_2d roughness_map = texture_2d(),
+    uniform color fabric_tint = color(0.86, 0.84, 0.80),
+    uniform float roughness_constant = 0.86,
+    uniform float bump_factor = 1.0,
+    uniform float sheen_weight = 0.16,
+    uniform float hem_margin_uv = 0.035
+) = let {
+    float3 uv = state::texture_coordinate(0);
+    bool hem = uv.x < hem_margin_uv || uv.y < hem_margin_uv || uv.x > (1.0 - hem_margin_uv) || uv.y > (1.0 - hem_margin_uv);
+    color eff_tint = hem ? fabric_tint * 0.84 : fabric_tint;
+    material foundation = OmniPBR::OmniPBR(
+        diffuse_color_constant: eff_tint,
+        diffuse_texture: albedo,
+        diffuse_tint: eff_tint,
+        normalmap_texture: normal_map,
+        bump_factor: bump_factor,
+        flip_tangent_v: false,
+        reflectionroughness_texture: roughness_map,
+        reflection_roughness_texture_influence: 0.85,
+        reflection_roughness_constant: roughness_constant,
+        metallic_constant: 0.0,
+        project_uvw: false
+    );
+} in material(
+    surface: material_surface(
+        scattering: df::weighted_layer(
+            weight: hem ? (sheen_weight * 0.35) : sheen_weight,
+            layer: df::sheen_bsdf(
+                roughness: 0.65,
+                tint: eff_tint * 0.78 + color(0.22),
+                multiscatter_tint: color(1.0),
+                multiscatter: foundation.surface.scattering
+            ),
+            base: foundation.surface.scattering,
+            normal: foundation.geometry.normal
+        )
+    ),
+    geometry: foundation.geometry,
+    ior: foundation.ior,
+    thin_walled: true
+);

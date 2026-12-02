@@ -667,6 +667,50 @@ def _build_material_omnipbr(stage, cache, m, tex_dir: Path, png_cache: Path, gla
     return mat
 
 
+def _sanitize_flat_face_normals(
+    V: np.ndarray,
+    VN: np.ndarray,
+    F: np.ndarray,
+    *,
+    min_area: float = 0.01,
+    min_edge: float = 0.15,
+) -> tuple[np.ndarray, str]:
+    """Snap bevel-bleed vertex normals on large flat triangles to exact geometric face normals.
+
+    Prevents NVIDIA OVRTX PathTracing's smooth-normal shadow-terminator offset from shifting
+    shadow rays ~10-20 mm into objects resting on low-poly beveled tabletops and countertops.
+    """
+    if len(F) == 0 or len(VN) != len(V):
+        return VN, 'vertex'
+    v0 = V[F[:, 0]]
+    v1 = V[F[:, 1]]
+    v2 = V[F[:, 2]]
+    e01 = v1 - v0
+    e12 = v2 - v1
+    e20 = v0 - v2
+    fn = np.cross(e01, v2 - v0)
+    area2 = np.linalg.norm(fn, axis=1)
+    max_e = np.maximum(
+        np.maximum(np.linalg.norm(e01, axis=1), np.linalg.norm(e12, axis=1)),
+        np.linalg.norm(e20, axis=1),
+    )
+    large = (area2 > (2.0 * min_area)) & (max_e > min_edge)
+    if not np.any(large):
+        return VN, 'vertex'
+    fn_u = np.divide(fn, np.maximum(area2[:, None], 1e-12))
+    n0, n1, n2 = VN[F[:, 0]], VN[F[:, 1]], VN[F[:, 2]]
+    min_dot = np.minimum(
+        np.minimum(np.sum(n0 * fn_u, axis=1), np.sum(n1 * fn_u, axis=1)),
+        np.sum(n2 * fn_u, axis=1),
+    )
+    tilted = large & (min_dot > 0.70) & (min_dot < 0.9995)
+    if not np.any(tilted):
+        return VN, 'vertex'
+    fv_n = VN[F].astype(np.float32, copy=True)
+    fv_n[tilted] = fn_u[tilted, None, :].astype(np.float32)
+    return fv_n.reshape(-1, 3), 'faceVarying'
+
+
 def _basis_transform(direction, pos=(0.0, 0.0, 0.0)):
     from pxr import Gf
 
@@ -685,7 +729,16 @@ def _basis_transform(direction, pos=(0.0, 0.0, 0.0)):
     )
 
 
-def _apply_rtx_settings(prim, *, mode: str, spp: int, opt_pbr: bool, bright_preset: bool = False) -> None:
+def _apply_rtx_settings(
+    prim,
+    *,
+    mode: str,
+    spp: int,
+    opt_pbr: bool,
+    bright_preset: bool = False,
+    cinematic_preset: bool = False,
+    has_dielectrics: bool = False,
+) -> None:
     from pxr import Sdf
 
     prim.SetMetadata('apiSchemas', Sdf.TokenListOp.CreateExplicit([
@@ -697,13 +750,126 @@ def _apply_rtx_settings(prim, *, mode: str, spp: int, opt_pbr: bool, bright_pres
     prim.CreateAttribute('omni:rtx:rendermode', Sdf.ValueTypeNames.Token).Set(mode)
     prim.CreateAttribute('omni:rtx:pt:samplesPerPixel', Sdf.ValueTypeNames.UInt).Set(int(spp))
     prim.CreateAttribute('omni:rtx:pt:denoising:enabled', Sdf.ValueTypeNames.Bool).Set(bool(opt_pbr))
-    max_bounces = 12 if (opt_pbr and bright_preset) else (8 if opt_pbr else 5)
-    extra_bounces = 12 if (opt_pbr and bright_preset) else (6 if opt_pbr else 2)
+    if opt_pbr and bright_preset:
+        max_bounces, extra_bounces = 12, 12
+    elif opt_pbr and cinematic_preset:
+        max_bounces, extra_bounces = 10, 12
+    elif opt_pbr:
+        max_bounces = 8
+        extra_bounces = 10 if has_dielectrics else 6
+    else:
+        max_bounces, extra_bounces = 5, 2
     prim.CreateAttribute('omni:rtx:pt:limits:maxBounces', Sdf.ValueTypeNames.UInt).Set(max_bounces)
     prim.CreateAttribute('omni:rtx:pt:limits:extraSpecularAndTransmissiveBounces', Sdf.ValueTypeNames.UInt).Set(extra_bounces)
     prim.CreateAttribute('omni:rtx:post:tonemap:operator', Sdf.ValueTypeNames.Token).Set(
         'acesApproximation' if opt_pbr else 'linear'
     )
+
+
+def _auto_generate_scene_clutter(
+    export_dir: Path,
+    E: dict,
+    manifest: dict,
+    bin_archive: dict[str, np.ndarray] | None,
+    *,
+    seed: int = 7,
+    max_per_surface: int = 5,
+) -> list[dict[str, Any]]:
+    """Compute validated support surfaces and collision-free tabletop clutter directly from an export."""
+    from export_sim_usd import ARCH_COLLECTIONS, extract_support_surfaces_and_rois
+    from populate_clutter import populate_support_surfaces
+
+    ent_cat_map: dict[str, tuple[str, str]] = {}
+    for row in manifest.get('entities', []):
+        if isinstance(row, dict) and row.get('entity_id'):
+            ent_cat_map[str(row['entity_id'])] = (str(row.get('category', '')), str(row.get('room_id', '')))
+
+    by_ent: dict[str, list[dict[str, Any]]] = {}
+    arch_boxes: list[dict[str, Any]] = []
+    for p in E.get('parts', []):
+        cols = set(p.get('collections') or [])
+        if '07_Ceiling_TopPlate' in cols:
+            continue
+        obj = str(p.get('object') or '')
+        if (cols & ARCH_COLLECTIONS) or obj.startswith('door_frame__'):
+            if '02_Walls_Lower' in cols and p.get('lo') and p.get('hi'):
+                arch_boxes.append({'kind': 'wall', 'lo': p['lo'], 'hi': p['hi']})
+            continue
+        eid = str(p.get('entity') or '')
+        if not eid:
+            continue
+        by_ent.setdefault(eid, []).append(p)
+
+    entities: list[dict[str, Any]] = []
+    geom: dict[str, tuple[np.ndarray, np.ndarray | None]] = {}
+    for eid, plist in sorted(by_ent.items()):
+        cat, room_id = ent_cat_map.get(eid, (str(plist[0].get('object', '')), ''))
+        all_v, all_f = [], []
+        v_off = 0
+        for p in plist:
+            V, _, _, F = read_part_mesh(export_dir, p, bin_archive=bin_archive)
+            if len(V) > 0:
+                all_v.append(V)
+                if F is not None and len(F) > 0:
+                    all_f.append(np.asarray(F, dtype=np.int64) + v_off)
+                v_off += len(V)
+        if not all_v:
+            continue
+        verts = np.vstack(all_v)
+        faces = np.vstack(all_f) if all_f else None
+        lo, hi = verts.min(0).tolist(), verts.max(0).tolist()
+        entities.append({'entity_id': eid, 'category': cat, 'room_id': room_id, 'is_arch': False, 'lo': lo, 'hi': hi})
+        geom[eid] = (verts, faces)
+
+    surfaces, _ = extract_support_surfaces_and_rois(entities, entity_geometry=geom)
+    return populate_support_surfaces(
+        surfaces,
+        scene_entities=entities,
+        arch_colliders=arch_boxes,
+        seed=seed,
+        max_per_surface=max_per_surface,
+    )
+
+
+def default_clutter_closeup_cameras(
+    clutter_items: list[dict[str, Any]],
+    *,
+    width: int = 1280,
+    height: int = 720,
+    max_views: int = 4,
+) -> list[dict[str, Any]]:
+    """Build hero tabletop close-up cameras aimed at populated clutter clusters."""
+    by_surf: dict[str, list[dict[str, Any]]] = {}
+    for item in clutter_items:
+        sid = str(item.get('surface_entity_id') or '')
+        if sid:
+            by_surf.setdefault(sid, []).append(item)
+
+    # Prioritize dining_table, kitchen_counter, coffee_table, desk/work_surface
+    def _rank(kv):
+        sid, items = kv
+        low = sid.lower()
+        prio = 0 if 'dining' in low else (1 if 'kitchen' in low else (2 if 'coffee' in low else (3 if 'work' in low or 'desk' in low else 4)))
+        return (prio, -len(items), sid)
+
+    cams: list[dict[str, Any]] = []
+    for sid, items in sorted(by_surf.items(), key=_rank)[:max_views]:
+        pts = np.asarray([it['pos_m'] for it in items], dtype=np.float64)
+        tgt = pts.mean(axis=0)
+        span = float(np.linalg.norm(pts.max(axis=0)[:2] - pts.min(axis=0)[:2]))
+        dist = max(0.68, min(1.25, 0.55 + 0.65 * span))
+        pos = tgt + np.array([0.72 * dist, -0.58 * dist, 0.42 * dist], dtype=np.float64)
+        safe = ''.join(ch if ch.isalnum() or ch == '_' else '_' for ch in sid)
+        cams.append(dict(
+            name=f'closeup_{safe}',
+            pos=[round(float(x), 4) for x in pos],
+            target=[round(float(x), 4) for x in tgt],
+            up=[0.0, 0.0, 1.0],
+            fovy=40.0,
+            width=int(width),
+            height=int(height),
+        ))
+    return cams
 
 
 def _apply_camera_exposure(cam_prim, *, iso: float, fstop: float, shutter: float) -> None:
@@ -739,12 +905,18 @@ def build_wholehome_stage(
     randomize_split: str = 'train',
     auto_build_bin_cache: bool = True,
     share_export_cache: bool = False,
+    clutter_items: list[dict[str, Any]] | None = None,
+    auto_clutter: bool = False,
+    clutter_seed: int = 7,
+    clutter_max_per_surface: int = 5,
+    practical_lamps: bool | None = None,
+    dof_fstop: float | None = None,
 ):
-    """Build a USD stage for a whole RoboHome scene with OmniPBR/OmniGlass materials and physical lighting."""
+    """Build a USD stage for a whole RoboHome scene with OmniPBR/OmniGlass/custom MDL materials and physical lighting."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdRender, UsdShade, Vt
 
-    if preset not in ('opt_pbr', 'opt_pbr_bright', 'baseline'):
-        raise ValueError(f'Unsupported preset {preset!r}; expected opt_pbr, opt_pbr_bright, or baseline')
+    if preset not in ('opt_pbr', 'opt_pbr_bright', 'opt_pbr_cinematic', 'baseline'):
+        raise ValueError(f'Unsupported preset {preset!r}; expected opt_pbr, opt_pbr_bright, opt_pbr_cinematic, or baseline')
 
     E = load_export_json(export_dir)
     manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8')) if manifest_path and Path(manifest_path).is_file() else {}
@@ -755,8 +927,10 @@ def build_wholehome_stage(
         if (share_export_cache and os.access(export_dir, os.W_OK))
         else (out_usd.parent / '_png_textures')
     )
-    opt_pbr = preset in ('opt_pbr', 'opt_pbr_bright')
+    opt_pbr = preset in ('opt_pbr', 'opt_pbr_bright', 'opt_pbr_cinematic')
     bright_preset = preset == 'opt_pbr_bright'
+    cinematic_preset = preset == 'opt_pbr_cinematic'
+    use_practical_lamps = cinematic_preset if practical_lamps is None else bool(practical_lamps)
     hidden = set(hidden_entities or ())
     rand = sample_appearance_randomization(randomize_seed, split=randomize_split)
 
@@ -817,6 +991,12 @@ def build_wholehome_stage(
         )
         is_furn_glass = (not is_win_glass) and float(m.get('transmission', 0.0)) > 0.5
         glass_kind = 'window' if is_win_glass else ('furniture' if is_furn_glass else 'none')
+        if cinematic_preset and m.get('texture') and not m.get('metallic_texture'):
+            # Fix glTF 2.0 default (metallicFactor=1, roughnessFactor=1) leaked on textured non-metal furniture
+            if float(m.get('metallic', 0.0)) >= 0.99 and float(m.get('roughness', 0.0)) >= 0.99:
+                m = dict(m)
+                m['metallic'] = 0.0
+                m['roughness'] = 0.52
         if opt_pbr:
             mat = _build_material_omnipbr(stage, mat_cache, m, tex_dir, png_cache, glass_kind=glass_kind)
         else:
@@ -829,8 +1009,9 @@ def build_wholehome_stage(
         mp.CreateSubdivisionSchemeAttr('none')
         mp.CreateDoubleSidedAttr(True)
         if VN is not None and len(VN) == len(V):
-            mp.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(VN, np.float32)))
-            mp.SetNormalsInterpolation('vertex')
+            clean_n, n_interp = _sanitize_flat_face_normals(V, VN, F)
+            mp.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(clean_n, np.float32)))
+            mp.SetNormalsInterpolation(n_interp)
         if VT is not None and len(VT) == len(V):
             UsdGeom.PrimvarsAPI(mp).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'vertex').Set(
                 Vt.Vec2fArray.FromNumpy(np.ascontiguousarray(VT, np.float32))
@@ -934,8 +1115,73 @@ def build_wholehome_stage(
                 dl.GetPrim().CreateAttribute('visibleInPrimaryRay', Sdf.ValueTypeNames.Bool).Set(False)
                 UsdGeom.Xformable(dl).AddTranslateOp().Set(Gf.Vec3d(lx, ly, 2.92))
 
+        if use_practical_lamps:
+            # Add warm 2700 K accent sphere lights inside existing scene table/floor lamps (just below opaque shade rim)
+            lamp_bounds: dict[str, list[tuple[list[float], list[float]]]] = {}
+            for p in E.get('parts', []):
+                eid = str(p.get('entity') or '')
+                if 'lamp' in eid.lower() and p.get('lo') and p.get('hi'):
+                    lamp_bounds.setdefault(eid, []).append((p['lo'], p['hi']))
+            for lidx, (leid, blist) in enumerate(sorted(lamp_bounds.items())):
+                l_lo = [min(b[0][k] for b in blist) for k in range(3)]
+                l_hi = [max(b[1][k] for b in blist) for k in range(3)]
+                lx = 0.5 * (l_lo[0] + l_hi[0])
+                ly = 0.5 * (l_lo[1] + l_hi[1])
+                lz = l_lo[2] + 0.58 * (l_hi[2] - l_lo[2])
+                sl = UsdLux.SphereLight.Define(stage, f'/World/Home/Lights/practical_lamp_{lidx:02d}')
+                sl.CreateRadiusAttr(0.055)
+                sl.CreateIntensityAttr(2400.0 * l_scale)
+                sl.CreateEnableColorTemperatureAttr(True)
+                sl.CreateColorTemperatureAttr(float(np.clip(2750.0 + 0.4 * k_off, 2200.0, 3800.0)))
+                sl.GetPrim().CreateAttribute('visibleInPrimaryRay', Sdf.ValueTypeNames.Bool).Set(False)
+                UsdGeom.Xformable(sl).AddTranslateOp().Set(Gf.Vec3d(lx, ly, lz))
+
+    # Optional Gym-Anything-style procedural tabletop clutter with custom MDL shaders (visual-only in render stage)
+    resolved_clutter: list[dict[str, Any]] = list(clutter_items or [])
+    if not resolved_clutter and auto_clutter:
+        resolved_clutter = _auto_generate_scene_clutter(
+            export_dir, E, manifest, bin_archive,
+            seed=clutter_seed, max_per_surface=clutter_max_per_surface,
+        )
+
+    n_clutter_rendered = 0
+    has_dielectrics = False
+    if resolved_clutter:
+        from procedural_assets import author_procedural_asset_in_stage, build_procedural_asset, ensure_mdl_shaders
+
+        UsdGeom.Xform.Define(stage, '/World/Clutter')
+        mdl_dir = ensure_mdl_shaders(out_usd.parent)
+        proc_tex_dir = out_usd.parent / '_procedural_textures'
+        for cidx, item in enumerate(resolved_clutter):
+            cat = str(item.get('category', 'mug'))
+            vseed = int(item.get('variant_seed', cidx + int(clutter_seed) * 17))
+            asset = build_procedural_asset(cat, seed=vseed)
+            if any(str(sm.material.get('shader', '')).lower() == 'dielectric' for sm in asset.submeshes):
+                has_dielectrics = True
+            px, py, pz = item['pos_m']
+            z_base = float(item.get('z_base_m', pz - 0.5 * float(item.get('height_m', 0.10))))
+            yaw = float(item.get('yaw_rad', 0.0))
+            safe_id = ''.join(ch if ch.isalnum() or ch == '_' else '_' for ch in str(item.get('object_id', f'c_{cidx}')))
+            author_procedural_asset_in_stage(
+                stage,
+                f'/World/Clutter/{safe_id}_{cidx:02d}',
+                asset,
+                pos_xyz=(float(px), float(py), z_base + 0.0008),
+                yaw_rad=yaw,
+                mdl_dir=mdl_dir,
+                tex_dir=proc_tex_dir,
+                looks_prefix='/World/Looks/Procedural',
+                opt_pbr=opt_pbr,
+                add_physics=False,
+            )
+            n_clutter_rendered += 1
+
     rs = stage.DefinePrim('/Render/Settings', 'RenderSettings')
-    _apply_rtx_settings(rs, mode=mode, spp=spp, opt_pbr=opt_pbr, bright_preset=bright_preset)
+    _apply_rtx_settings(
+        rs, mode=mode, spp=spp, opt_pbr=opt_pbr,
+        bright_preset=bright_preset, cinematic_preset=cinematic_preset,
+        has_dielectrics=has_dielectrics,
+    )
 
     cam_specs = cameras if cameras is not None else default_room_cameras(manifest, E)
     products = {}
@@ -953,6 +1199,10 @@ def build_wholehome_stage(
         cam.CreateVerticalApertureAttr(va)
         cam.CreateFocalLengthAttr(focal)
         cam.CreateClippingRangeAttr(Gf.Vec2f(float(cc.get('znear', 0.02)), float(cc.get('zfar', 100.0))))
+        if dof_fstop is not None and float(dof_fstop) > 0.0:
+            focus_dist = float(np.linalg.norm(np.asarray(cc['target'], float) - np.asarray(cc['pos'], float)))
+            cam.CreateFocusDistanceAttr(max(0.25, focus_dist))
+            cam.CreateFStopAttr(float(dof_fstop))
         if opt_pbr:
             _apply_camera_exposure(cam.GetPrim(), iso=eff_iso, fstop=fstop, shutter=shutter)
 
@@ -966,7 +1216,11 @@ def build_wholehome_stage(
         rprod.CreateResolutionAttr(Gf.Vec2i(int(cc['width']), int(cc['height'])))
         rprod.CreateCameraRel().SetTargets([Sdf.Path(cam_path)])
         rprod.CreateOrderedVarsRel().SetTargets([Sdf.Path(var_path)])
-        _apply_rtx_settings(rprod.GetPrim(), mode=mode, spp=spp, opt_pbr=opt_pbr, bright_preset=bright_preset)
+        _apply_rtx_settings(
+            rprod.GetPrim(), mode=mode, spp=spp, opt_pbr=opt_pbr,
+            bright_preset=bright_preset, cinematic_preset=cinematic_preset,
+            has_dielectrics=has_dielectrics,
+        )
         products[prod_path] = (cc['name'], var_path, cc)
 
     stage.GetRootLayer().Save()
@@ -976,6 +1230,8 @@ def build_wholehome_stage(
         n_mat=len(mat_cache),
         n_cams=len(products),
         n_rooms=len(rooms),
+        n_clutter_rendered=n_clutter_rendered,
+        practical_lamps=use_practical_lamps,
         house_albedo=round(float(house_albedo), 3),
         effective_iso=round(float(eff_iso), 1),
         preset=preset,
@@ -1063,7 +1319,7 @@ def main(argv=None) -> int:
     ap.add_argument('--manifest', type=Path, default=None, help='composition_manifest.runtime.json or home.json')
     ap.add_argument('--out', required=True, type=Path, help='output directory for USD, images, manifest, and audit')
     ap.add_argument('--blender', default=None, help='Blender executable (required when using --blend; defaults to RHG_BLENDER)')
-    ap.add_argument('--preset', choices=['opt_pbr', 'opt_pbr_bright', 'baseline'], default='opt_pbr')
+    ap.add_argument('--preset', choices=['opt_pbr', 'opt_pbr_bright', 'opt_pbr_cinematic', 'baseline'], default='opt_pbr')
     ap.add_argument('--mode', choices=['PathTracing', 'RealTimePathTracing'], default=os.environ.get('RHG_OVRTX_MODE', 'PathTracing'))
     ap.add_argument('--gpu', default=os.environ.get('RHG_OVRTX_GPU', '0'), help='active CUDA GPU index (avoid CUDA_VISIBLE_DEVICES)')
     ap.add_argument('--spp', type=int, default=64)
@@ -1074,6 +1330,7 @@ def main(argv=None) -> int:
     ap.add_argument('--all-rooms', action='store_true', help='render every room in manifest instead of primary 4 rooms')
     ap.add_argument('--views', default=None, help='optional comma-separated camera names to render')
     ap.add_argument('--hdri', type=Path, default=None, help='optional exterior latlong .exr/.hdr sky map')
+    ap.add_argument('--hdri-preset', default=None, help='optional pinned CC0 Poly Haven HDRI preset name')
     ap.add_argument('--width', type=int, default=1280)
     ap.add_argument('--height', type=int, default=720)
     ap.add_argument('--format', choices=['jpg', 'png'], default='jpg')
@@ -1082,6 +1339,13 @@ def main(argv=None) -> int:
     ap.add_argument('--randomize-seed', type=int, default=None, help='optional deterministic appearance randomization seed')
     ap.add_argument('--randomize-split', choices=['train', 'test'], default='train', help='disjoint train/test appearance randomization pool')
     ap.add_argument('--wb-gains', default=None, help='optional comma-separated post-tonemap linearized sRGB white-balance gains, e.g. 0.96,1.0,1.06')
+    ap.add_argument('--clutter', type=Path, default=None, help='optional clutter_manifest.json to render as procedural MDL props')
+    ap.add_argument('--auto-clutter', action='store_true', help='automatically populate tabletops with procedural MDL household props')
+    ap.add_argument('--clutter-seed', type=int, default=7)
+    ap.add_argument('--clutter-max-per-surface', type=int, default=5)
+    ap.add_argument('--clutter-closeups', action='store_true', help='also render macro close-up hero views of populated tabletops')
+    ap.add_argument('--practical-lamps', action='store_true', help='enable warm 2700K accent lights inside existing scene lamps')
+    ap.add_argument('--dof-fstop', type=float, default=None, help='optional camera aperture f-stop for subtle physical depth of field')
     args = ap.parse_args(argv)
 
     wb_gains = parse_wb_gains(args.wb_gains)
@@ -1108,13 +1372,36 @@ def main(argv=None) -> int:
         export_dir = args.out / '_pbr_export'
         export_blend_for_ovrtx(args.blend, export_dir, blender=blender)
 
+    resolved_hdri = args.hdri
+    if resolved_hdri is None and args.hdri_preset:
+        from visual_assets import fetch_hdri
+        resolved_hdri = fetch_hdri(args.hdri_preset, allow_download=True)
+
     usd_path = args.out / f'scene_{args.preset}.usdc'
     E = load_export_json(export_dir)
     manifest = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path and manifest_path.is_file() else {}
+    clutter_items: list[dict[str, Any]] | None = None
+    if args.clutter is not None and args.clutter.is_file():
+        cdata = json.loads(args.clutter.read_text(encoding='utf-8'))
+        clutter_items = cdata.get('objects', cdata) if isinstance(cdata, dict) else list(cdata)
+    elif args.auto_clutter:
+        bin_arc = load_binary_mesh_archive(export_dir, E.get('parts', []), auto_build_cache=True, cache_dir=args.out)
+        clutter_items = _auto_generate_scene_clutter(
+            export_dir, E, manifest, bin_arc,
+            seed=args.clutter_seed, max_per_surface=args.clutter_max_per_surface,
+        )
+        (args.out / 'clutter_rendered.json').write_text(
+            json.dumps({'schema': 'robohome.clutter.v2', 'seed': args.clutter_seed, 'n_objects': len(clutter_items), 'objects': clutter_items}, indent=2) + '\n',
+            encoding='utf-8',
+        )
+
     req_views = [v.strip() for v in args.views.split(',') if v.strip()] if args.views else None
     cams = default_room_cameras(
         manifest, E, width=args.width, height=args.height, all_rooms=args.all_rooms, views=req_views,
     )
+    if args.clutter_closeups and clutter_items:
+        cams.extend(default_clutter_closeup_cameras(clutter_items, width=args.width, height=args.height))
+
     products, meta = build_wholehome_stage(
         export_dir,
         manifest_path,
@@ -1126,10 +1413,16 @@ def main(argv=None) -> int:
         iso=args.iso,
         auto_iso=not args.fixed_iso,
         include_ceiling=not args.no_ceiling,
-        hdri_path=args.hdri,
+        hdri_path=resolved_hdri,
         randomize_seed=args.randomize_seed,
         randomize_split=args.randomize_split,
         share_export_cache=args.share_export_cache,
+        clutter_items=clutter_items,
+        auto_clutter=False,
+        clutter_seed=args.clutter_seed,
+        clutter_max_per_surface=args.clutter_max_per_surface,
+        practical_lamps=(True if args.practical_lamps else None),
+        dof_fstop=args.dof_fstop,
     )
     meta['wb_gains'] = list(wb_gains)
     t_usd = time.perf_counter()

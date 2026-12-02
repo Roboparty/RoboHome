@@ -64,6 +64,7 @@ def main() -> int:
     subparsers.add_parser('revise-home', help='Apply the reviewed room, glazing, lighting and structural surface corrections', add_help=False)
     subparsers.add_parser('export-sim', help='Export unified OpenUSD (UsdPhysics) + multi-part colliders + articulation + MuJoCo MJCF', add_help=False)
     subparsers.add_parser('populate-clutter', help='Populate detected horizontal support surfaces with collision-free manipulable objects', add_help=False)
+    subparsers.add_parser('generate-asset', help='Generate a standalone procedural household 3D asset (.usdc/.obj + custom MDL shaders)', add_help=False)
     args, forwarded = parser.parse_known_args()
 
     if args.stage == 'build-shell':
@@ -84,6 +85,8 @@ def main() -> int:
         command = [str(ROOT / 'export_sim_usd.py'), *forwarded]
     elif args.stage == 'populate-clutter':
         command = [str(ROOT / 'populate_clutter.py'), *forwarded]
+    elif args.stage == 'generate-asset':
+        command = [str(ROOT / 'procedural_assets.py'), *forwarded]
     else:
         command = [str(TASK_PIPELINE), args.stage, *forwarded]
     environment = os.environ.copy()
