@@ -25,7 +25,9 @@ import os
 import subprocess
 import tempfile
 import time
+import uuid
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault('NVIDIA_OMNIVERSE_PRODUCT_TELEMETRY_DISABLED', '1')
 os.environ.setdefault('VK_ICD_FILENAMES', '/usr/share/vulkan/icd.d/nvidia_icd.json')
@@ -117,39 +119,248 @@ def _ensure_png(tex_dir: Path, png_cache: Path, filename: str | None) -> Path | 
     direct = tex_dir / filename
     if direct.exists():
         return direct.resolve()
-    cached = png_cache / filename
-    if cached.exists():
-        return cached.resolve()
     npy = tex_dir / (Path(filename).stem + '.npy')
+    cached = png_cache / filename
+    if cached.exists() and cached.stat().st_size > 0:
+        if not npy.exists() or cached.stat().st_mtime_ns >= npy.stat().st_mtime_ns:
+            return cached.resolve()
     if npy.exists():
         from PIL import Image
 
         png_cache.mkdir(parents=True, exist_ok=True)
         arr = np.load(npy)
-        Image.fromarray(arr).save(cached)
+        tmp = png_cache / f'.{cached.stem}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.png'
+        try:
+            Image.fromarray(arr).save(tmp, compress_level=1)
+            os.replace(tmp, cached)
+        finally:
+            if tmp.exists():
+                tmp.unlink(missing_ok=True)
         return cached.resolve()
     return None
 
 
 def read_obj(path: Path):
+    """Fast ASCII OBJ parser avoiding slow line-by-line np.loadtxt overhead."""
     v, vt, vn, f = [], [], [], []
     with path.open('r', encoding='utf-8') as fh:
         for line in fh:
             if line.startswith('v '):
-                v.append(line[2:])
+                parts = line.split()
+                v.append((float(parts[1]), float(parts[2]), float(parts[3])))
             elif line.startswith('vt '):
-                vt.append(line[3:])
+                parts = line.split()
+                vt.append((float(parts[1]), float(parts[2])))
             elif line.startswith('vn '):
-                vn.append(line[3:])
+                parts = line.split()
+                vn.append((float(parts[1]), float(parts[2]), float(parts[3])))
             elif line.startswith('f '):
-                parts = line[2:].strip().split()
-                if len(parts) >= 3:
-                    f.append([int(p.split('/')[0]) - 1 for p in parts[:3]])
-    verts = np.loadtxt(v, ndmin=2, dtype=np.float32) if v else np.zeros((0, 3), np.float32)
-    uvs = np.loadtxt(vt, ndmin=2, dtype=np.float32) if vt else None
-    norms = np.loadtxt(vn, ndmin=2, dtype=np.float32) if vn else None
-    faces = np.asarray(f, dtype=np.int32)
+                parts = line.split()
+                if len(parts) >= 4:
+                    f.append((
+                        int(parts[1].split('/', 1)[0]) - 1,
+                        int(parts[2].split('/', 1)[0]) - 1,
+                        int(parts[3].split('/', 1)[0]) - 1,
+                    ))
+    verts = np.asarray(v, dtype=np.float32).reshape(-1, 3) if v else np.zeros((0, 3), np.float32)
+    uvs = np.asarray(vt, dtype=np.float32).reshape(-1, 2) if vt else None
+    norms = np.asarray(vn, dtype=np.float32).reshape(-1, 3) if vn else None
+    faces = np.asarray(f, dtype=np.int32).reshape(-1, 3) if f else np.zeros((0, 3), np.int32)
     return verts, uvs, norms, faces
+
+
+def _is_archive_fresh(npz_path: Path, export_dir: Path, parts: list[dict]) -> bool:
+    """Verify binary mesh archive is valid and at least as new as any existing source OBJs."""
+    if not npz_path.is_file() or npz_path.stat().st_size == 0:
+        return False
+    mesh_dir = export_dir / 'meshes'
+    if not mesh_dir.is_dir():
+        # Binary-only export: meshes_bin.npz is the authoritative mesh source
+        return True
+    npz_mtime = npz_path.stat().st_mtime_ns
+    for p in parts:
+        fname = p.get('file')
+        if not fname:
+            continue
+        obj_path = mesh_dir / fname
+        if obj_path.is_file() and obj_path.stat().st_mtime_ns > npz_mtime:
+            return False
+    return True
+
+
+def load_binary_mesh_archive(
+    export_dir: Path,
+    parts: list[dict],
+    *,
+    auto_build_cache: bool = True,
+    cache_dir: Path | None = None,
+) -> dict[str, np.ndarray] | None:
+    """Load (or lazily build) a compact binary `meshes_bin.npz` archive with mtime validation and atomic writes."""
+    required_keys = [
+        f"{p.get('bin_key') or Path(p['file']).stem}__v"
+        for p in parts
+        if p.get('bin_key') or p.get('file')
+    ]
+    search_paths = [export_dir / 'meshes_bin.npz']
+    if cache_dir is not None and Path(cache_dir).resolve() != export_dir.resolve():
+        search_paths.append(Path(cache_dir) / 'meshes_bin.npz')
+
+    for candidate in search_paths:
+        if _is_archive_fresh(candidate, export_dir, parts):
+            try:
+                with np.load(candidate, allow_pickle=False) as z:
+                    file_set = set(z.files)
+                    if all(k in file_set for k in required_keys):
+                        return {k: z[k] for k in z.files}
+            except Exception:
+                continue
+
+    if not auto_build_cache:
+        return None
+    mesh_dir = export_dir / 'meshes'
+    if not mesh_dir.is_dir():
+        return None
+    arrays: dict[str, np.ndarray] = {}
+    for p in parts:
+        fname = p.get('file')
+        if not fname:
+            continue
+        stem = p.get('bin_key') or Path(fname).stem
+        if f'{stem}__v' in arrays:
+            continue
+        obj_path = mesh_dir / fname
+        if not obj_path.is_file():
+            continue
+        verts, uvs, norms, faces = read_obj(obj_path)
+        arrays[f'{stem}__v'] = verts
+        if uvs is not None:
+            arrays[f'{stem}__vt'] = uvs
+        if norms is not None:
+            arrays[f'{stem}__vn'] = norms
+        arrays[f'{stem}__f'] = faces
+    if not arrays:
+        return None
+    target_dir = Path(cache_dir) if cache_dir is not None else export_dir
+    target_npz = target_dir / 'meshes_bin.npz'
+    tmp = target_dir / f'.meshes_bin.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.npz'
+    try:
+        target_dir.mkdir(parents=True, exist_ok=True)
+        np.savez(tmp, **arrays)
+        os.replace(tmp, target_npz)
+    except OSError:
+        pass
+    finally:
+        if tmp.exists():
+            tmp.unlink(missing_ok=True)
+    return arrays
+
+
+def read_part_mesh(export_dir: Path, part: dict, bin_archive: dict[str, np.ndarray] | None = None):
+    """Read (verts, uvs, norms, faces) from binary archive when available, else ASCII OBJ."""
+    fname = part.get('file')
+    stem = part.get('bin_key') or (Path(fname).stem if fname else None)
+    if stem and bin_archive is not None and f'{stem}__v' in bin_archive:
+        verts = bin_archive[f'{stem}__v']
+        uvs = bin_archive[f'{stem}__vt'] if f'{stem}__vt' in bin_archive else None
+        norms = bin_archive[f'{stem}__vn'] if f'{stem}__vn' in bin_archive else None
+        faces = bin_archive[f'{stem}__f']
+        return verts, uvs, norms, faces
+    if fname:
+        return read_obj(export_dir / 'meshes' / fname)
+    raise FileNotFoundError(f'Mesh part missing both binary archive key {stem!r} and OBJ file in {export_dir}')
+
+
+def _sample_disjoint_band(rng: np.random.Generator, lo_out: float, lo_in: float, hi_in: float, hi_out: float) -> float:
+    """Sample from [lo_out, lo_in] U [hi_in, hi_out] with equal branch probability."""
+    if float(rng.random()) < 0.5:
+        return float(rng.uniform(lo_out, lo_in))
+    return float(rng.uniform(hi_in, hi_out))
+
+
+def sample_appearance_randomization(seed: int | None, split: str = 'train') -> dict:
+    """Deterministic lighting, material tint, roughness, and exposure DR with strictly disjoint train/test bands."""
+    if split not in ('train', 'test'):
+        raise ValueError(f'Unsupported randomization split {split!r}; expected train or test')
+    if seed is None:
+        return {
+            'enabled': False,
+            'wall_tint': (1.0, 1.0, 1.0),
+            'floor_tint': (1.0, 1.0, 1.0),
+            'furn_rough_delta': 0.0,
+            'light_intensity_scale': 1.0,
+            'kelvin_offset': 0.0,
+            'iso_scale': 1.0,
+            'hdri_yaw_deg': 0.0,
+        }
+    salt = 104729 if split == 'train' else 999983
+    rng = np.random.default_rng(int(seed) * 1009 + salt)
+    if split == 'train':
+        kelvin_offset = float(rng.uniform(-450.0, 450.0))
+        hdri_yaw = float(rng.uniform(0.0, 180.0))
+        wall_tint = tuple(float(x) for x in rng.uniform(0.94, 1.06, size=3))
+        floor_tint = tuple(float(x) for x in rng.uniform(0.94, 1.06, size=3))
+        furn_rough_delta = float(rng.uniform(-0.08, 0.08))
+        light_scale = float(rng.uniform(0.90, 1.10))
+        iso_scale = float(rng.uniform(0.92, 1.08))
+    else:
+        kelvin_offset = _sample_disjoint_band(rng, -1100.0, -550.0, 550.0, 1100.0)
+        hdri_yaw = float(rng.uniform(180.0, 360.0))
+        wall_tint = tuple(_sample_disjoint_band(rng, 0.84, 0.92, 1.08, 1.16) for _ in range(3))
+        floor_tint = tuple(_sample_disjoint_band(rng, 0.84, 0.92, 1.08, 1.16) for _ in range(3))
+        furn_rough_delta = _sample_disjoint_band(rng, -0.18, -0.10, 0.10, 0.18)
+        light_scale = _sample_disjoint_band(rng, 0.76, 0.88, 1.12, 1.24)
+        iso_scale = _sample_disjoint_band(rng, 0.82, 0.90, 1.10, 1.18)
+    return {
+        'enabled': True,
+        'seed': int(seed),
+        'split': split,
+        'wall_tint': wall_tint,
+        'floor_tint': floor_tint,
+        'furn_rough_delta': furn_rough_delta,
+        'light_intensity_scale': light_scale,
+        'kelvin_offset': kelvin_offset,
+        'iso_scale': iso_scale,
+        'hdri_yaw_deg': hdri_yaw,
+    }
+
+
+def parse_wb_gains(spec: str | None) -> tuple[float, float, float]:
+    """Parse and validate comma-separated RGB white-balance gains."""
+    if spec is None or not str(spec).strip():
+        return (1.0, 1.0, 1.0)
+    parts = [x.strip() for x in str(spec).split(',')]
+    if len(parts) != 3:
+        raise ValueError(f'--wb-gains expects exactly 3 comma-separated floats (R,G,B), got {spec!r}')
+    vals = tuple(float(x) for x in parts)
+    if any((not math.isfinite(v)) or v <= 0.0 for v in vals):
+        raise ValueError(f'--wb-gains values must be positive finite numbers, got {vals!r}')
+    return vals
+
+
+def apply_linear_white_balance(rgb8: np.ndarray, gains: tuple[float, float, float]) -> np.ndarray:
+    """Apply post-tonemap white-balance gains in linearized sRGB space."""
+    if gains == (1.0, 1.0, 1.0):
+        return rgb8
+    x = rgb8.astype(np.float32) / 255.0
+    lin = np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+    lin = np.clip(lin * np.asarray(gains, dtype=np.float32)[None, None, :], 0.0, 1.0)
+    out = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * (lin ** (1.0 / 2.4)) - 0.055)
+    return (out * 255.0 + 0.5).astype(np.uint8)
+
+
+def compute_image_stats(arr: np.ndarray, *, camera: str, converged: bool, load_s: float) -> dict[str, Any]:
+    """Compute luma and clipping statistics directly on the final output RGB array."""
+    luma = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
+    return dict(
+        camera=camera,
+        shape=list(arr.shape),
+        mean_luma=round(float(luma.mean()), 1),
+        p95_luma=round(float(np.percentile(luma, 95)), 1),
+        clip_hi_pct=round(float((luma >= 250).mean() * 100.0), 2),
+        clip_lo_pct=round(float((luma <= 5).mean() * 100.0), 2),
+        converged=bool(converged),
+        load_s=round(float(load_s), 2),
+    )
 
 
 def estimate_house_albedo_luma(export_json: dict) -> float:
@@ -317,7 +528,10 @@ def default_room_cameras(
 def _build_material_baseline(stage, cache, m, tex_dir: Path, png_cache: Path):
     from pxr import Gf, Sdf, UsdShade
 
-    key = ('base', json.dumps([m.get('rgba'), m.get('texture'), m.get('transmission'), m.get('roughness'), m.get('metallic')]))
+    key = ('base', json.dumps([
+        m.get('rgba'), m.get('diffuse_tint'), m.get('texture'),
+        m.get('transmission'), m.get('roughness'), m.get('metallic'),
+    ]))
     if key in cache:
         return cache[key]
     path = f'/World/Looks/m{len(cache):03d}'
@@ -342,6 +556,11 @@ def _build_material_baseline(stage, cache, m, tex_dir: Path, png_cache: Path):
         tx.CreateInput('sourceColorSpace', Sdf.ValueTypeNames.Token).Set('sRGB')
         tx.CreateInput('wrapS', Sdf.ValueTypeNames.Token).Set('repeat')
         tx.CreateInput('wrapT', Sdf.ValueTypeNames.Token).Set('repeat')
+        dt = m.get('diffuse_tint')
+        if dt is not None and len(dt) >= 3:
+            tx.CreateInput('scale', Sdf.ValueTypeNames.Float4).Set(
+                Gf.Vec4f(float(dt[0]), float(dt[1]), float(dt[2]), 1.0)
+            )
         tx.CreateInput('st', Sdf.ValueTypeNames.Float2).ConnectToSource(st.ConnectableAPI(), 'result')
         tx.CreateOutput('rgb', Sdf.ValueTypeNames.Float3)
         sh.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).ConnectToSource(tx.ConnectableAPI(), 'rgb')
@@ -357,7 +576,8 @@ def _build_material_omnipbr(stage, cache, m, tex_dir: Path, png_cache: Path, gla
     from pxr import Gf, Sdf, UsdShade
 
     key = ('pbr', name_prefix, glass_kind, json.dumps([
-        m.get('rgba'), m.get('texture'), m.get('roughness_texture'), m.get('normal_texture'),
+        m.get('rgba'), m.get('diffuse_tint'), m.get('texture'), m.get('roughness_texture'),
+        m.get('roughness_texture_influence'), m.get('normal_texture'),
         m.get('metallic_texture'), m.get('transmission'), m.get('roughness'), m.get('metallic'),
         m.get('emission'), m.get('emission_strength'), m.get('normal_strength'),
     ]))
@@ -384,12 +604,15 @@ def _build_material_omnipbr(stage, cache, m, tex_dir: Path, png_cache: Path, gla
         sh.CreateInput('depth', Sdf.ValueTypeNames.Float).Set(0.015)
     else:
         rgba = m.get('rgba', [0.7, 0.7, 0.7, 1.0])
+        dt = m.get('diffuse_tint', [1.0, 1.0, 1.0])
         diff_tex = _ensure_png(tex_dir, png_cache, m.get('texture'))
         if diff_tex is not None:
             inp = sh.CreateInput('diffuse_texture', Sdf.ValueTypeNames.Asset)
             inp.Set(str(diff_tex))
             inp.GetAttr().SetColorSpace('sRGB')
-            sh.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(1.0, 1.0, 1.0))
+            sh.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set(
+                Gf.Vec3f(float(dt[0]), float(dt[1]), float(dt[2]))
+            )
         else:
             sh.CreateInput('diffuse_color_constant', Sdf.ValueTypeNames.Color3f).Set(
                 Gf.Vec3f(float(rgba[0]), float(rgba[1]), float(rgba[2]))
@@ -408,7 +631,8 @@ def _build_material_omnipbr(stage, cache, m, tex_dir: Path, png_cache: Path, gla
             rinp = sh.CreateInput('reflectionroughness_texture', Sdf.ValueTypeNames.Asset)
             rinp.Set(str(r_tex))
             rinp.GetAttr().SetColorSpace('raw')
-            sh.CreateInput('reflection_roughness_texture_influence', Sdf.ValueTypeNames.Float).Set(1.0)
+            r_inf = float(m.get('roughness_texture_influence', 1.0))
+            sh.CreateInput('reflection_roughness_texture_influence', Sdf.ValueTypeNames.Float).Set(r_inf)
         else:
             sh.CreateInput('reflection_roughness_texture_influence', Sdf.ValueTypeNames.Float).Set(0.0)
 
@@ -461,7 +685,7 @@ def _basis_transform(direction, pos=(0.0, 0.0, 0.0)):
     )
 
 
-def _apply_rtx_settings(prim, *, mode: str, spp: int, opt_pbr: bool) -> None:
+def _apply_rtx_settings(prim, *, mode: str, spp: int, opt_pbr: bool, bright_preset: bool = False) -> None:
     from pxr import Sdf
 
     prim.SetMetadata('apiSchemas', Sdf.TokenListOp.CreateExplicit([
@@ -473,8 +697,10 @@ def _apply_rtx_settings(prim, *, mode: str, spp: int, opt_pbr: bool) -> None:
     prim.CreateAttribute('omni:rtx:rendermode', Sdf.ValueTypeNames.Token).Set(mode)
     prim.CreateAttribute('omni:rtx:pt:samplesPerPixel', Sdf.ValueTypeNames.UInt).Set(int(spp))
     prim.CreateAttribute('omni:rtx:pt:denoising:enabled', Sdf.ValueTypeNames.Bool).Set(bool(opt_pbr))
-    prim.CreateAttribute('omni:rtx:pt:limits:maxBounces', Sdf.ValueTypeNames.UInt).Set(8 if opt_pbr else 5)
-    prim.CreateAttribute('omni:rtx:pt:limits:extraSpecularAndTransmissiveBounces', Sdf.ValueTypeNames.UInt).Set(6 if opt_pbr else 2)
+    max_bounces = 12 if (opt_pbr and bright_preset) else (8 if opt_pbr else 5)
+    extra_bounces = 12 if (opt_pbr and bright_preset) else (6 if opt_pbr else 2)
+    prim.CreateAttribute('omni:rtx:pt:limits:maxBounces', Sdf.ValueTypeNames.UInt).Set(max_bounces)
+    prim.CreateAttribute('omni:rtx:pt:limits:extraSpecularAndTransmissiveBounces', Sdf.ValueTypeNames.UInt).Set(extra_bounces)
     prim.CreateAttribute('omni:rtx:post:tonemap:operator', Sdf.ValueTypeNames.Token).Set(
         'acesApproximation' if opt_pbr else 'linear'
     )
@@ -509,23 +735,45 @@ def build_wholehome_stage(
     include_ceiling: bool = True,
     hdri_path: str | Path | None = None,
     hidden_entities: set[str] | None = None,
+    randomize_seed: int | None = None,
+    randomize_split: str = 'train',
+    auto_build_bin_cache: bool = True,
+    share_export_cache: bool = False,
 ):
     """Build a USD stage for a whole RoboHome scene with OmniPBR/OmniGlass materials and physical lighting."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdRender, UsdShade, Vt
+
+    if preset not in ('opt_pbr', 'opt_pbr_bright', 'baseline'):
+        raise ValueError(f'Unsupported preset {preset!r}; expected opt_pbr, opt_pbr_bright, or baseline')
 
     E = load_export_json(export_dir)
     manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8')) if manifest_path and Path(manifest_path).is_file() else {}
     rooms = normalize_rooms(manifest)
     tex_dir = export_dir / 'textures'
-    mesh_dir = export_dir / 'meshes'
-    png_cache = out_usd.parent / '_png_textures'
-    opt_pbr = preset == 'opt_pbr'
+    png_cache = (
+        (export_dir / '_png_textures')
+        if (share_export_cache and os.access(export_dir, os.W_OK))
+        else (out_usd.parent / '_png_textures')
+    )
+    opt_pbr = preset in ('opt_pbr', 'opt_pbr_bright')
+    bright_preset = preset == 'opt_pbr_bright'
     hidden = set(hidden_entities or ())
+    rand = sample_appearance_randomization(randomize_seed, split=randomize_split)
 
     eff_iso = float(iso)
     house_albedo = estimate_house_albedo_luma(E)
     if opt_pbr and auto_iso:
         eff_iso, house_albedo = adaptive_iso_for_house(E, base_iso=iso)
+    if rand['enabled']:
+        eff_iso = float(np.clip(eff_iso * rand['iso_scale'], 170.0, 460.0))
+
+    bin_cache_dir = export_dir if (share_export_cache and os.access(export_dir, os.W_OK)) else out_usd.parent
+    bin_archive = load_binary_mesh_archive(
+        export_dir,
+        E.get('parts', []),
+        auto_build_cache=auto_build_bin_cache,
+        cache_dir=bin_cache_dir,
+    )
 
     out_usd.parent.mkdir(parents=True, exist_ok=True)
     stage = Usd.Stage.CreateNew(str(out_usd))
@@ -544,8 +792,23 @@ def build_wholehome_stage(
             continue
         if part.get('entity') in hidden:
             continue
-        m = part['material']
-        V, VT, VN, F = read_obj(mesh_dir / part['file'])
+        m = dict(part['material'])
+        if rand['enabled']:
+            if '02_Walls_Lower' in cols:
+                wt = rand['wall_tint']
+                m['diffuse_tint'] = [float(np.clip(x, 0.5, 1.5)) for x in wt]
+                c = m.get('rgba', [0.7, 0.7, 0.7, 1.0])
+                m['rgba'] = [float(np.clip(c[j] * wt[j], 0.02, 0.98)) for j in range(3)] + [float(c[3] if len(c) > 3 else 1.0)]
+            elif '01_Floors' in cols:
+                ft = rand['floor_tint']
+                m['diffuse_tint'] = [float(np.clip(x, 0.5, 1.5)) for x in ft]
+                c = m.get('rgba', [0.6, 0.6, 0.6, 1.0])
+                m['rgba'] = [float(np.clip(c[j] * ft[j], 0.02, 0.98)) for j in range(3)] + [float(c[3] if len(c) > 3 else 1.0)]
+            else:
+                m['roughness'] = float(np.clip(float(m.get('roughness', 0.55)) + rand['furn_rough_delta'], 0.08, 0.96))
+                if m.get('roughness_texture'):
+                    m['roughness_texture_influence'] = 0.70
+        V, VT, VN, F = read_part_mesh(export_dir, part, bin_archive=bin_archive)
         if len(V) == 0 or len(F) == 0:
             continue
         is_win_glass = '06_Windows' in cols and (
@@ -580,20 +843,22 @@ def build_wholehome_stage(
     UsdGeom.Xform.Define(stage, '/World/Home/Lights')
     env_hdri = os.environ.get('RHG_OVRTX_HDRI')
     hdri = Path(hdri_path) if hdri_path else (Path(env_hdri) if env_hdri else None)
+    l_scale = float(rand['light_intensity_scale'])
+    k_off = float(rand['kelvin_offset'])
 
     if not opt_pbr:
         dome = UsdLux.DomeLight.Define(stage, '/World/Lights/sky')
-        dome.CreateIntensityAttr(1000.0)
+        dome.CreateIntensityAttr(1000.0 * l_scale)
         dome.CreateColorAttr(Gf.Vec3f(0.93, 0.96, 1.0))
         sun = UsdLux.DistantLight.Define(stage, '/World/Home/Lights/sun')
-        sun.CreateIntensityAttr(900.0)
+        sun.CreateIntensityAttr(900.0 * l_scale)
         sun.CreateAngleAttr(2.0)
         UsdGeom.Xformable(sun).AddRotateXYZOp().Set(Gf.Vec3f(38.0, 18.0, 25.0))
         for idx, l in enumerate(x for x in E.get('lights', []) if 'softbox' in x['name']):
             rl = UsdLux.RectLight.Define(stage, f'/World/Home/Lights/softbox{idx:02d}')
             rl.CreateWidthAttr(1.2)
             rl.CreateHeightAttr(1.2)
-            rl.CreateIntensityAttr(5000.0)
+            rl.CreateIntensityAttr(5000.0 * l_scale)
             rl.CreateColorAttr(Gf.Vec3f(1.0, 0.96, 0.9))
             UsdGeom.Xformable(rl).AddTranslateOp().Set(Gf.Vec3d(float(l['pos'][0]), float(l['pos'][1]), 2.88))
     else:
@@ -601,16 +866,18 @@ def build_wholehome_stage(
         if hdri is not None and hdri.is_file():
             dome.CreateTextureFileAttr(Sdf.AssetPath(str(hdri.resolve())))
             dome.CreateTextureFormatAttr(UsdLux.Tokens.latlong)
-            dome.CreateIntensityAttr(520.0)
+            dome.CreateIntensityAttr((540.0 if bright_preset else 520.0) * l_scale)
+            if abs(rand['hdri_yaw_deg']) > 1e-3:
+                UsdGeom.Xformable(dome).AddRotateZOp().Set(float(rand['hdri_yaw_deg']))
         else:
-            dome.CreateIntensityAttr(300.0)
+            dome.CreateIntensityAttr((320.0 if bright_preset else 300.0) * l_scale)
             dome.CreateColorAttr(Gf.Vec3f(0.88, 0.94, 1.0))
 
         sun = UsdLux.DistantLight.Define(stage, '/World/Home/Lights/sun')
-        sun.CreateIntensityAttr(920.0)
-        sun.CreateAngleAttr(2.5)
+        sun.CreateIntensityAttr((780.0 if bright_preset else 920.0) * l_scale)
+        sun.CreateAngleAttr(3.6 if bright_preset else 2.5)
         sun.CreateEnableColorTemperatureAttr(True)
-        sun.CreateColorTemperatureAttr(5600.0)
+        sun.CreateColorTemperatureAttr(float(np.clip(5600.0 + k_off, 3200.0, 7200.0)))
         sun_l = next((x for x in E.get('lights', []) if x.get('type') == 'SUN'), None)
         if sun_l and sun_l.get('dir'):
             UsdGeom.Xformable(sun).AddTransformOp().Set(_basis_transform(sun_l['dir']))
@@ -619,11 +886,16 @@ def build_wholehome_stage(
 
         for idx, wl in enumerate(x for x in E.get('lights', []) if 'window' in x['name'].lower()):
             rl = UsdLux.RectLight.Define(stage, f'/World/Home/Lights/win_portal_{idx:02d}')
-            rl.CreateWidthAttr(max(0.7, min(1.8, float(wl.get('size') or 1.2))))
-            rl.CreateHeightAttr(0.50)
-            rl.CreateIntensityAttr(1350.0)
+            if bright_preset:
+                rl.CreateWidthAttr(max(0.8, min(2.0, float(wl.get('size') or 1.3))))
+                rl.CreateHeightAttr(0.60)
+                rl.CreateIntensityAttr(1500.0 * l_scale)
+            else:
+                rl.CreateWidthAttr(max(0.7, min(1.8, float(wl.get('size') or 1.2))))
+                rl.CreateHeightAttr(0.50)
+                rl.CreateIntensityAttr(1350.0 * l_scale)
             rl.CreateEnableColorTemperatureAttr(True)
-            rl.CreateColorTemperatureAttr(6500.0)
+            rl.CreateColorTemperatureAttr(float(np.clip(6500.0 + k_off, 3800.0, 7800.0)))
             rl.CreateNormalizeAttr(False)
             rl.GetPrim().CreateAttribute('visibleInPrimaryRay', Sdf.ValueTypeNames.Bool).Set(False)
             pos = np.asarray(wl['pos'], float)
@@ -646,9 +918,13 @@ def build_wholehome_stage(
             else:
                 centers = [(0.5 * (x0 + x1), 0.5 * (y0 + y1))]
             per_area = area / len(centers)
-            kelvin = 4800.0 if rtype in ('kitchen', 'bathroom') else 4200.0
-            radius = float(np.clip(math.sqrt(per_area) * 0.12, 0.22, 0.42))
-            intensity = float(np.clip(1500.0 + 95.0 * per_area, 1700.0, 3200.0))
+            kelvin = float(np.clip((4800.0 if rtype in ('kitchen', 'bathroom') else 4200.0) + k_off, 2900.0, 6500.0))
+            if bright_preset:
+                radius = float(np.clip(math.sqrt(per_area) * 0.14, 0.26, 0.46))
+                intensity = float(np.clip(1850.0 + 100.0 * per_area, 2050.0, 3550.0)) * l_scale
+            else:
+                radius = float(np.clip(math.sqrt(per_area) * 0.12, 0.22, 0.42))
+                intensity = float(np.clip(1500.0 + 95.0 * per_area, 1700.0, 3200.0)) * l_scale
             for k, (lx, ly) in enumerate(centers):
                 dl = UsdLux.DiskLight.Define(stage, f'/World/Home/Lights/room_{ridx:02d}_{k}')
                 dl.CreateRadiusAttr(radius)
@@ -659,7 +935,7 @@ def build_wholehome_stage(
                 UsdGeom.Xformable(dl).AddTranslateOp().Set(Gf.Vec3d(lx, ly, 2.92))
 
     rs = stage.DefinePrim('/Render/Settings', 'RenderSettings')
-    _apply_rtx_settings(rs, mode=mode, spp=spp, opt_pbr=opt_pbr)
+    _apply_rtx_settings(rs, mode=mode, spp=spp, opt_pbr=opt_pbr, bright_preset=bright_preset)
 
     cam_specs = cameras if cameras is not None else default_room_cameras(manifest, E)
     products = {}
@@ -690,7 +966,7 @@ def build_wholehome_stage(
         rprod.CreateResolutionAttr(Gf.Vec2i(int(cc['width']), int(cc['height'])))
         rprod.CreateCameraRel().SetTargets([Sdf.Path(cam_path)])
         rprod.CreateOrderedVarsRel().SetTargets([Sdf.Path(var_path)])
-        _apply_rtx_settings(rprod.GetPrim(), mode=mode, spp=spp, opt_pbr=opt_pbr)
+        _apply_rtx_settings(rprod.GetPrim(), mode=mode, spp=spp, opt_pbr=opt_pbr, bright_preset=bright_preset)
         products[prod_path] = (cc['name'], var_path, cc)
 
     stage.GetRootLayer().Save()
@@ -705,6 +981,7 @@ def build_wholehome_stage(
         preset=preset,
         mode=mode,
         spp=spp,
+        randomization=rand,
     )
     return products, meta
 
@@ -747,30 +1024,31 @@ def render_stage_cameras(
                 arr = (np.clip(arr, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)
             if arr.ndim == 3 and arr.shape[-1] == 4:
                 arr = arr[:, :, :3]
-            luma = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
-            stats = dict(
-                camera=cname,
-                shape=list(arr.shape),
-                mean_luma=round(float(luma.mean()), 1),
-                p95_luma=round(float(np.percentile(luma, 95)), 1),
-                clip_hi_pct=round(float((luma >= 250).mean() * 100.0), 2),
-                clip_lo_pct=round(float((luma <= 5).mean() * 100.0), 2),
-                converged=bool(frame.converged),
-                load_s=round(t_load1 - t_load0, 2),
-            )
+            stats = compute_image_stats(arr, camera=cname, converged=bool(frame.converged), load_s=t_load1 - t_load0)
             results[cname] = (arr, stats)
         last_out = None
     return results
 
 
-def export_blend_for_ovrtx(blend_path: Path, export_dir: Path, *, blender: str | Path, arch_max_tex: int = 2048, max_tex: int = 1024) -> Path:
+def export_blend_for_ovrtx(
+    blend_path: Path,
+    export_dir: Path,
+    *,
+    blender: str | Path,
+    arch_max_tex: int = 2048,
+    max_tex: int = 1024,
+    binary_only: bool = True,
+) -> Path:
     """Invoke Blender in background mode with src/export_pbr_scene.py to produce full-PBR scene files."""
     exporter = Path(__file__).resolve().parent / 'export_pbr_scene.py'
     cmd = [
         str(blender), '--background', '--python-exit-code', '1',
         str(blend_path), '--python', str(exporter), '--',
-        str(export_dir), '--arch-max-tex', str(int(arch_max_tex)), '--max-tex', str(int(max_tex)),
+        '--arch-max-tex', str(int(arch_max_tex)), '--max-tex', str(int(max_tex)),
     ]
+    if binary_only:
+        cmd.append('--binary-only')
+    cmd.append(str(export_dir))
     completed = subprocess.run(cmd, check=False)
     if completed.returncode != 0:
         raise RuntimeError(f'Blender PBR export failed with exit code {completed.returncode}')
@@ -785,7 +1063,7 @@ def main(argv=None) -> int:
     ap.add_argument('--manifest', type=Path, default=None, help='composition_manifest.runtime.json or home.json')
     ap.add_argument('--out', required=True, type=Path, help='output directory for USD, images, manifest, and audit')
     ap.add_argument('--blender', default=None, help='Blender executable (required when using --blend; defaults to RHG_BLENDER)')
-    ap.add_argument('--preset', choices=['opt_pbr', 'baseline'], default='opt_pbr')
+    ap.add_argument('--preset', choices=['opt_pbr', 'opt_pbr_bright', 'baseline'], default='opt_pbr')
     ap.add_argument('--mode', choices=['PathTracing', 'RealTimePathTracing'], default=os.environ.get('RHG_OVRTX_MODE', 'PathTracing'))
     ap.add_argument('--gpu', default=os.environ.get('RHG_OVRTX_GPU', '0'), help='active CUDA GPU index (avoid CUDA_VISIBLE_DEVICES)')
     ap.add_argument('--spp', type=int, default=64)
@@ -800,7 +1078,13 @@ def main(argv=None) -> int:
     ap.add_argument('--height', type=int, default=720)
     ap.add_argument('--format', choices=['jpg', 'png'], default='jpg')
     ap.add_argument('--cache-root', type=Path, default=None, help='persistent OVRTX shader/DDC cache directory')
+    ap.add_argument('--share-export-cache', action='store_true', help='reuse mtime-validated PNG/NPZ caches inside --export directory')
+    ap.add_argument('--randomize-seed', type=int, default=None, help='optional deterministic appearance randomization seed')
+    ap.add_argument('--randomize-split', choices=['train', 'test'], default='train', help='disjoint train/test appearance randomization pool')
+    ap.add_argument('--wb-gains', default=None, help='optional comma-separated post-tonemap linearized sRGB white-balance gains, e.g. 0.96,1.0,1.06')
     args = ap.parse_args(argv)
+
+    wb_gains = parse_wb_gains(args.wb_gains)
 
     import ovrtx
     from PIL import Image
@@ -843,7 +1127,11 @@ def main(argv=None) -> int:
         auto_iso=not args.fixed_iso,
         include_ceiling=not args.no_ceiling,
         hdri_path=args.hdri,
+        randomize_seed=args.randomize_seed,
+        randomize_split=args.randomize_split,
+        share_export_cache=args.share_export_cache,
     )
+    meta['wb_gains'] = list(wb_gains)
     t_usd = time.perf_counter()
 
     cfg = ovrtx.RendererConfig(
@@ -864,6 +1152,14 @@ def main(argv=None) -> int:
         manifest_views = []
         all_ok = True
         for cname, (arr, stats) in rendered.items():
+            if wb_gains != (1.0, 1.0, 1.0):
+                arr = apply_linear_white_balance(arr, wb_gains)
+                stats = compute_image_stats(
+                    arr,
+                    camera=cname,
+                    converged=stats['converged'],
+                    load_s=stats['load_s'],
+                )
             ext = args.format
             img_name = f'{args.preset}_{cname}.{ext}'
             img_path = args.out / img_name
