@@ -165,23 +165,33 @@ def _render_command(blender, scene, *, samples, width, height, device, gpu_backe
 
 def _export_pbr_command(blender, blend, export_dir):
     return [str(blender), '--background', '--python-exit-code', '1',
-            str(blend), '--python', str(EXPORT_PBR_SCRIPT), '--', str(export_dir)]
+            str(blend), '--python', str(EXPORT_PBR_SCRIPT), '--', '--binary-only', str(export_dir)]
 
 
 def _ovrtx_command(ovrtx_python, export_dir, manifest, out_dir, *, samples, width, height,
                    ovrtx_gpu, ovrtx_mode, ovrtx_hdri=None, ovrtx_cache=None,
+                   ovrtx_preset=None, ovrtx_randomize_seed=None,
+                   ovrtx_randomize_split=None, ovrtx_wb_gains=None,
                    profile='presentation', views=None):
     command = [str(ovrtx_python), '-B', str(OVRTX_SCRIPT),
                '--export', str(export_dir), '--manifest', str(manifest),
                '--out', str(out_dir), '--gpu', str(ovrtx_gpu),
                '--mode', str(ovrtx_mode), '--spp', str(samples),
                '--width', str(width), '--height', str(height)]
+    if ovrtx_preset:
+        command.extend(['--preset', str(ovrtx_preset)])
     if profile == 'overview':
         command.append('--no-ceiling')
     if ovrtx_hdri:
         command.extend(['--hdri', str(ovrtx_hdri)])
     if ovrtx_cache:
         command.extend(['--cache-root', str(ovrtx_cache)])
+    if ovrtx_randomize_seed is not None:
+        command.extend(['--randomize-seed', str(int(ovrtx_randomize_seed))])
+        if ovrtx_randomize_split:
+            command.extend(['--randomize-split', str(ovrtx_randomize_split)])
+    if ovrtx_wb_gains:
+        command.extend(['--wb-gains', str(ovrtx_wb_gains)])
     if views is not None:
         command.extend(['--views', ','.join(_normalize_views(views))])
     return command
@@ -270,7 +280,9 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                 gpu_backend=None, profile='presentation', deadline_s=900,
                 output=None, blender=None, temp_root=None, views=None,
                 renderer='blender', ovrtx_python=None, ovrtx_gpu=None,
-                ovrtx_mode=None, ovrtx_hdri=None, ovrtx_cache=None):
+                ovrtx_mode=None, ovrtx_hdri=None, ovrtx_cache=None,
+                ovrtx_preset=None, ovrtx_randomize_seed=None,
+                ovrtx_randomize_split=None, ovrtx_wb_gains=None):
     """Render a verified case and return a process-style status code."""
     if renderer not in RENDERERS:
         choices = ', '.join(RENDERERS)
@@ -339,11 +351,14 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                 ovrtx_env = environment.copy()
                 # OVRTX selects the GPU via active_cuda_gpus (--gpu); CUDA_VISIBLE_DEVICES can cause device mismatch.
                 ovrtx_env.pop('CUDA_VISIBLE_DEVICES', None)
+                actual_ovrtx_preset = ovrtx_preset or 'opt_pbr'
                 ov_cmd = _ovrtx_command(
                     actual_ovrtx_py, export_dir, selected_manifest, result_dir,
                     samples=samples, width=width, height=height,
                     ovrtx_gpu=actual_ovrtx_gpu, ovrtx_mode=actual_ovrtx_mode,
                     ovrtx_hdri=actual_ovrtx_hdri, ovrtx_cache=actual_ovrtx_cache,
+                    ovrtx_preset=ovrtx_preset, ovrtx_randomize_seed=ovrtx_randomize_seed,
+                    ovrtx_randomize_split=ovrtx_randomize_split, ovrtx_wb_gains=ovrtx_wb_gains,
                     profile=profile, views=views,
                 )
                 with _timed_phase(summary, 'ovrtx_s'):
@@ -387,9 +402,10 @@ def render_case(case, *, samples=32, width=1280, height=720, device='GPU',
                 summary['view_fallbacks'] = camera_manifest.get('view_fallbacks', {})
                 shutil.copy2(audit_path, output / 'render_audit.json')
                 shutil.copy2(camera_path, output / 'camera_manifest.json')
-                metrics_path = copied_scene / 'metrics_opt_pbr.json'
+                metrics_name = f'metrics_{ovrtx_preset or "opt_pbr"}.json'
+                metrics_path = copied_scene / metrics_name
                 if metrics_path.is_file():
-                    shutil.copy2(metrics_path, output / 'metrics_opt_pbr.json')
+                    shutil.copy2(metrics_path, output / metrics_name)
                 if audit.get('passed') is not True:
                     summary['error'] = 'render_audit.json reports passed=false'
                     return 1
@@ -446,6 +462,10 @@ def main(argv=None):
     parser.add_argument('--ovrtx-mode', choices=('PathTracing', 'RealTimePathTracing'))
     parser.add_argument('--ovrtx-hdri', type=Path, help='Optional exterior latlong HDRI (.exr/.hdr) for OVRTX')
     parser.add_argument('--ovrtx-cache', type=Path, help='Persistent OVRTX shader/DDC cache directory')
+    parser.add_argument('--ovrtx-preset', choices=('opt_pbr', 'opt_pbr_bright', 'baseline'), help='Optional OVRTX lighting/render preset')
+    parser.add_argument('--ovrtx-randomize-seed', type=int, help='Optional deterministic appearance randomization seed for OVRTX')
+    parser.add_argument('--ovrtx-randomize-split', choices=('train', 'test'), help='Disjoint train/test randomization split for OVRTX')
+    parser.add_argument('--ovrtx-wb-gains', help='Optional comma-separated post-tonemap white-balance gains for OVRTX')
     args = parser.parse_args(argv)
     try:
         return render_case(args.case, samples=args.samples, width=args.width, height=args.height,
@@ -453,7 +473,9 @@ def main(argv=None):
                            deadline_s=args.deadline_s, output=args.output, blender=args.blender,
                            views=args.views, renderer=args.renderer, ovrtx_python=args.ovrtx_python,
                            ovrtx_gpu=args.ovrtx_gpu, ovrtx_mode=args.ovrtx_mode,
-                           ovrtx_hdri=args.ovrtx_hdri, ovrtx_cache=args.ovrtx_cache)
+                           ovrtx_hdri=args.ovrtx_hdri, ovrtx_cache=args.ovrtx_cache,
+                           ovrtx_preset=args.ovrtx_preset, ovrtx_randomize_seed=args.ovrtx_randomize_seed,
+                           ovrtx_randomize_split=args.ovrtx_randomize_split, ovrtx_wb_gains=args.ovrtx_wb_gains)
     except RenderCaseError as error:
         print(f'Render failed: {error}', file=sys.stderr)
         return 2

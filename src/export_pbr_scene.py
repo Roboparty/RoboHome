@@ -16,8 +16,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import struct
 import sys
+import uuid
 import zlib
 from pathlib import Path
 
@@ -99,7 +101,9 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     out = args.out
-    (out / 'meshes').mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
+    if not args.binary_only:
+        (out / 'meshes').mkdir(parents=True, exist_ok=True)
     (out / 'textures').mkdir(exist_ok=True)
     bin_meshes: dict[str, np.ndarray] = {}
 
@@ -345,7 +349,7 @@ def main(argv=None) -> int:
             parts.append(
                 dict(
                     info,
-                    file=name,
+                    file=None if args.binary_only else name,
                     bin_key=stem,
                     slot=int(slot),
                     material=m,
@@ -359,7 +363,14 @@ def main(argv=None) -> int:
         if oi % 50 == 0:
             print('exported', oi, '/', len(objs), flush=True)
 
-    np.savez(out / 'meshes_bin.npz', **bin_meshes)
+    npz_path = out / 'meshes_bin.npz'
+    tmp_npz = out / f'.meshes_bin.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp.npz'
+    try:
+        np.savez(tmp_npz, **bin_meshes)
+        os.replace(tmp_npz, npz_path)
+    finally:
+        if tmp_npz.exists():
+            tmp_npz.unlink(missing_ok=True)
 
     lights = [
         dict(
@@ -383,6 +394,7 @@ def main(argv=None) -> int:
     ]
     payload = dict(
         source=Path(bpy.data.filepath).name if bpy.data.filepath else '',
+        mesh_format='npz' if args.binary_only else 'obj+npz',
         parts=parts,
         skipped=skipped,
         lights=lights,
