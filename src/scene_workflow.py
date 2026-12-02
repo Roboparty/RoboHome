@@ -51,6 +51,12 @@ def main() -> int:
     configure_oss_defaults()
     parser = argparse.ArgumentParser(
         description='Build a shell, prepare and generate a scene, or audit an execution.')
+    parser.add_argument(
+        '--door-policy',
+        choices=('strict', 'open_internal_v1'),
+        default=None,
+        help='Override RHG_DOOR_LEAF_FALLBACK_POLICY (use strict to keep all interior doors instead of omitting collided leaves)',
+    )
     subparsers = parser.add_subparsers(dest='stage', required=True)
     subparsers.add_parser('build-shell', help='Build a fresh native structural shell', add_help=False)
     subparsers.add_parser('prepare', help='Prepare task and asset selection against a shell', add_help=False)
@@ -65,7 +71,10 @@ def main() -> int:
     subparsers.add_parser('export-sim', help='Export unified OpenUSD (UsdPhysics) + multi-part colliders + articulation + MuJoCo MJCF', add_help=False)
     subparsers.add_parser('populate-clutter', help='Populate detected horizontal support surfaces with collision-free manipulable objects', add_help=False)
     subparsers.add_parser('generate-asset', help='Generate a standalone procedural household 3D asset (.usdc/.obj + custom MDL shaders)', add_help=False)
+    subparsers.add_parser('simulate', help='Run Gym-Anything-aligned multiphysics simulation (Newton 1.5 rigid/cloth/softbody/MPM/DFSPH fluid or MuJoCo flexcomp)', add_help=False)
     args, forwarded = parser.parse_known_args()
+    if args.door_policy:
+        os.environ['RHG_DOOR_LEAF_FALLBACK_POLICY'] = args.door_policy
 
     if args.stage == 'build-shell':
         command = [str(SHELL_BUILDER), '--execute', *forwarded]
@@ -87,6 +96,8 @@ def main() -> int:
         command = [str(ROOT / 'populate_clutter.py'), *forwarded]
     elif args.stage == 'generate-asset':
         command = [str(ROOT / 'procedural_assets.py'), *forwarded]
+    elif args.stage == 'simulate':
+        command = [str(ROOT / 'multiphysics_sim.py'), *forwarded]
     else:
         command = [str(TASK_PIPELINE), args.stage, *forwarded]
     environment = os.environ.copy()

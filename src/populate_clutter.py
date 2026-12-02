@@ -260,25 +260,61 @@ def populate_support_surfaces(
     return placements
 
 
-def inject_clutter_into_mjcf(mjcf_path: Path, placements: list[dict[str, Any]]) -> int:
-    """Inject clutter placements as dynamic free-joint rigid bodies into an existing MuJoCo XML file."""
+def inject_clutter_into_mjcf(
+    mjcf_path: Path,
+    placements: list[dict[str, Any]],
+    *,
+    deformable_cloth: bool = False,
+) -> int:
+    """Inject clutter placements as dynamic free-joint rigid bodies (or MuJoCo <flexcomp> cloth) into MJCF."""
     tree = ET.parse(mjcf_path)
     root = tree.getroot()
     wb = root.find('worldbody')
     if wb is None:
         raise ValueError(f'MJCF file missing <worldbody>: {mjcf_path}')
 
-    # Remove previously injected clutter bodies to keep injection idempotent
+    # Remove previously injected clutter bodies/flexcomps to keep injection idempotent
     for child in list(wb):
-        if child.tag == 'body' and str(child.attrib.get('name', '')).startswith('clutter_'):
+        if child.tag in ('body', 'flexcomp') and str(child.attrib.get('name', '')).startswith('clutter_'):
             wb.remove(child)
 
     added = 0
     for idx, item in enumerate(placements):
         bname = _safe_name(item['object_id'])
         px, py, pz = item['pos_m']
+        z_base = float(item.get('z_base_m', pz - 0.5 * float(item['height_m'])))
         yaw = float(item.get('yaw_rad', 0.0))
         qw, qz = math.cos(0.5 * yaw), math.sin(0.5 * yaw)
+        fric = float(item.get('friction', 0.75))
+        rgba = ' '.join(f'{float(c):.3f}' for c in item.get('rgba', [0.75, 0.75, 0.75, 1.0]))
+
+        if deformable_cloth and bool(item.get('deformable', False)):
+            # Real MuJoCo 3.x <flexcomp> 2D deformable cloth sheet for napkins & kitchen towels
+            span = max(0.14, float(item['radius_m']) * 1.45)
+            nx, ny = 7, 7
+            dx = span / max(1, nx - 1)
+            fc = ET.SubElement(
+                wb,
+                'flexcomp',
+                {
+                    'name': f'{bname}_{idx:02d}',
+                    'type': 'grid',
+                    'count': f'{nx} {ny} 1',
+                    'spacing': f'{dx:.4f} {dx:.4f} 0.012',
+                    'pos': f'{px:.5f} {py:.5f} {z_base + 0.015:.5f}',
+                    'quat': f'{qw:.5f} 0.00000 0.00000 {qz:.5f}',
+                    'dim': '2',
+                    'mass': f"{max(0.04, float(item['mass_kg'])):.4f}",
+                    'radius': '0.004',
+                    'rgba': rgba,
+                },
+            )
+            ET.SubElement(fc, 'contact', {'condim': '3', 'selfcollide': 'none', 'solref': '0.02 1.0', 'friction': f'{fric:.3f} 0.005 0.0001'})
+            ET.SubElement(fc, 'edge', {'damping': '0.002'})
+            ET.SubElement(fc, 'elasticity', {'young': '60', 'poisson': '0.28', 'damping': '0.0005'})
+            added += 1
+            continue
+
         body = ET.SubElement(
             wb,
             'body',
@@ -292,8 +328,6 @@ def inject_clutter_into_mjcf(mjcf_path: Path, placements: list[dict[str, Any]]) 
         shape = item.get('shape', 'cylinder')
         rad = float(item['radius_m'])
         hh = 0.5 * float(item['height_m'])
-        fric = float(item.get('friction', 0.75))
-        rgba = ' '.join(f'{float(c):.3f}' for c in item.get('rgba', [0.75, 0.75, 0.75, 1.0]))
         if shape == 'sphere':
             gtype, size = 'sphere', f'{rad:.5f}'
         elif shape == 'box':

@@ -908,6 +908,274 @@ def default_clutter_closeup_cameras(
     return cams
 
 
+def _compute_door_repose_map(
+    export_dir: Path,
+    E: dict,
+    manifest: dict,
+    bin_archive: dict[str, np.ndarray] | None,
+    target_open_deg: float,
+) -> dict[str, tuple[float, float, float]]:
+    """Map door-leaf part object names to (hinge_x, hinge_y, delta_rot_rad) to pose 90°-open leaves ajar."""
+    from export_sim_usd import _extract_real_doors
+
+    parts = E.get('parts', [])
+    arts, _ = _extract_real_doors(parts, export_dir, bin_archive)
+    if not arts:
+        return {}
+    fp_doors = {
+        str(d.get('door_id') or ''): d
+        for d in manifest.get('floor_plan', {}).get('doors', [])
+        if isinstance(d, dict) and d.get('door_id')
+    }
+    clamped_deg = float(np.clip(target_open_deg, 0.0, 90.0))
+    if abs(clamped_deg - 90.0) < 0.25:
+        return {}
+
+    door_rot: dict[str, tuple[float, float, float]] = {}
+    for art in arts:
+        did = str(art.get('door_id') or '')
+        fp_d = fp_doors.get(did)
+        if not fp_d:
+            continue
+        ax, ay = float(art['anchor_xyz_m'][0]), float(art['anchor_xyz_m'][1])
+        lx, ly = float(art['leaf_center_xyz_m'][0]), float(art['leaf_center_xyz_m'][1])
+        ox, oy = lx - ax, ly - ay
+        olen = math.hypot(ox, oy)
+        if olen < 1e-4:
+            continue
+        ox /= olen
+        oy /= olen
+
+        ori = str(fp_d.get('wall_orientation', '')).upper()
+        iv = fp_d.get('door_interval_m')
+        if not iv or len(iv) != 2:
+            continue
+        mid_iv = 0.5 * (float(iv[0]) + float(iv[1]))
+        if ori == 'H':
+            cx, cy = (1.0 if mid_iv >= ax else -1.0), 0.0
+        elif ori == 'V':
+            cx, cy = 0.0, (1.0 if mid_iv >= ay else -1.0)
+        else:
+            continue
+        # Signed angle from 90°-open leaf vector toward closed doorway axis
+        delta_full = math.atan2(ox * cy - oy * cx, ox * cx + oy * cy)
+        rot_rad = delta_full * (1.0 - clamped_deg / 90.0)
+        door_rot[did] = (ax, ay, rot_rad)
+
+    obj_map: dict[str, tuple[float, float, float]] = {}
+    for p in parts:
+        obj = str(p.get('object') or '')
+        for did, tf in door_rot.items():
+            if (
+                obj == f'door_leaf__{did}'
+                or obj.startswith(f'door_leaf_detail__{did}')
+                or obj.startswith(f'door_handle__{did}')
+                or obj.startswith(f'door_leaf_hinge_strap__{did}')
+            ):
+                obj_map[obj] = tf
+                break
+    return obj_map
+
+
+def _rotate_xy_about(
+    V: np.ndarray,
+    VN: np.ndarray | None,
+    ax: float,
+    ay: float,
+    angle_rad: float,
+) -> tuple[np.ndarray, np.ndarray | None]:
+    c, s = math.cos(angle_rad), math.sin(angle_rad)
+    v_out = np.asarray(V, dtype=np.float32).copy()
+    dx = v_out[:, 0] - ax
+    dy = v_out[:, 1] - ay
+    v_out[:, 0] = ax + c * dx - s * dy
+    v_out[:, 1] = ay + s * dx + c * dy
+    if VN is None:
+        return v_out, None
+    n_out = np.asarray(VN, dtype=np.float32).copy()
+    nx, ny = n_out[:, 0].copy(), n_out[:, 1].copy()
+    n_out[:, 0] = c * nx - s * ny
+    n_out[:, 1] = s * nx + c * ny
+    return v_out, n_out
+
+
+def _author_door_frames(
+    stage,
+    E: dict,
+    manifest: dict,
+    *,
+    mat_cache: dict,
+    tex_dir: Path,
+    png_cache: Path,
+    opt_pbr: bool,
+) -> int:
+    """Author crisp wood-trim door jamb & header casings on doorways lacking explicit door_frame__* geometry."""
+    from pxr import Sdf, UsdGeom, UsdShade, Vt
+    from procedural_assets import beveled_box
+
+    fp = manifest.get('floor_plan') or {}
+    doors = fp.get('doors') or []
+    if not doors:
+        return 0
+    existing_frames = {
+        str(p.get('object') or '')
+        for p in E.get('parts', [])
+        if str(p.get('object') or '').startswith('door_frame__')
+    }
+    wall_t = float(fp.get('wall_thickness_m', 0.20))
+    trim_d = wall_t + 0.022
+    trim_w = 0.042
+
+    frame_m = {'name': 'door_frame_walnut', 'rgba': [0.24, 0.15, 0.09, 1.0], 'roughness': 0.46, 'metallic': 0.0}
+    mat = (
+        _build_material_omnipbr(stage, mat_cache, frame_m, tex_dir, png_cache)
+        if opt_pbr else _build_material_baseline(stage, mat_cache, frame_m, tex_dir, png_cache)
+    )
+    UsdGeom.Xform.Define(stage, '/World/DoorFrames')
+    added = 0
+    for didx, d in enumerate(doors):
+        did = str(d.get('door_id') or f'door_{didx}')
+        if any(f.startswith(f'door_frame__{did}') for f in existing_frames):
+            continue
+        ori = str(d.get('wall_orientation', '')).upper()
+        iv = d.get('door_interval_m')
+        if ori not in ('H', 'V') or not iv or len(iv) != 2:
+            continue
+        lo_m, hi_m = float(iv[0]), float(iv[1])
+        w_line = float(d.get('wall_line_m', 0.0))
+        h_open = float(d.get('opening_height_m', d.get('door_height_m', 2.4)))
+        safe_id = ''.join(ch if ch.isalnum() or ch == '_' else '_' for ch in did)
+
+        if ori == 'H':
+            pieces = [
+                ('jamb_lo', beveled_box(trim_w, trim_d, h_open, bevel=0.004, center_xy=(lo_m + 0.5 * trim_w, w_line), z_base=0.0)),
+                ('jamb_hi', beveled_box(trim_w, trim_d, h_open, bevel=0.004, center_xy=(hi_m - 0.5 * trim_w, w_line), z_base=0.0)),
+                ('header', beveled_box((hi_m - lo_m) + 0.02, trim_d, trim_w, bevel=0.004, center_xy=(0.5 * (lo_m + hi_m), w_line), z_base=h_open - 0.5 * trim_w)),
+            ]
+        else:
+            pieces = [
+                ('jamb_lo', beveled_box(trim_d, trim_w, h_open, bevel=0.004, center_xy=(w_line, lo_m + 0.5 * trim_w), z_base=0.0)),
+                ('jamb_hi', beveled_box(trim_d, trim_w, h_open, bevel=0.004, center_xy=(w_line, hi_m - 0.5 * trim_w), z_base=0.0)),
+                ('header', beveled_box(trim_d, (hi_m - lo_m) + 0.02, trim_w, bevel=0.004, center_xy=(w_line, 0.5 * (lo_m + hi_m)), z_base=h_open - 0.5 * trim_w)),
+            ]
+        for pname, (v, n, uv, f) in pieces:
+            mp = UsdGeom.Mesh.Define(stage, f'/World/DoorFrames/{safe_id}_{pname}')
+            mp.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(v, np.float32)))
+            mp.CreateFaceVertexCountsAttr(Vt.IntArray.FromNumpy(np.full(len(f), 3, np.int32)))
+            mp.CreateFaceVertexIndicesAttr(Vt.IntArray.FromNumpy(np.ascontiguousarray(f, np.int32).reshape(-1)))
+            mp.CreateSubdivisionSchemeAttr('none')
+            mp.CreateDoubleSidedAttr(True)
+            mp.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.ascontiguousarray(n, np.float32)))
+            mp.SetNormalsInterpolation('vertex')
+            UsdGeom.PrimvarsAPI(mp).CreatePrimvar('st', Sdf.ValueTypeNames.TexCoord2fArray, 'vertex').Set(
+                Vt.Vec2fArray.FromNumpy(np.ascontiguousarray(uv, np.float32))
+            )
+            UsdShade.MaterialBindingAPI.Apply(mp.GetPrim()).Bind(mat)
+        added += 1
+    return added
+
+
+def _author_procedural_curtains(
+    stage,
+    E: dict,
+    manifest: dict,
+    *,
+    mdl_dir: Path,
+    tex_dir: Path,
+    opt_pbr: bool,
+    seed: int = 7,
+) -> int:
+    """Author procedural pleated curtains & rods onto living/bedroom/dining windows with furniture-safe drop."""
+    from pxr import UsdGeom
+    from procedural_assets import author_procedural_asset_in_stage, build_procedural_curtain_pair
+
+    fp = manifest.get('floor_plan') or {}
+    windows = fp.get('windows') or []
+    if not windows:
+        return 0
+    wall_t = float(fp.get('wall_thickness_m', 0.20))
+    wall_h = float(fp.get('wall_height_m', 3.0))
+
+    # Collect non-arch furniture AABBs so curtains stop cleanly above any bed/cabinet sitting under a window
+    furn_boxes: list[tuple[float, float, float, float, float, float]] = []
+    for p in E.get('parts', []):
+        if p.get('entity') and p.get('lo') and p.get('hi'):
+            lo, hi = p['lo'], p['hi']
+            furn_boxes.append((float(lo[0]), float(lo[1]), float(lo[2]), float(hi[0]), float(hi[1]), float(hi[2])))
+
+    skip_types = {'kitchen', 'bathroom', 'bath', 'toilet', 'laundry', 'balcony', 'storage'}
+    UsdGeom.Xform.Define(stage, '/World/Curtains')
+    added = 0
+    for widx, win in enumerate(windows):
+        rtype = str(win.get('room_type') or win.get('room_id') or '').lower()
+        if any(st in rtype for st in skip_types):
+            continue
+        ori = str(win.get('wall_orientation', '')).upper()
+        side = str(win.get('side', '')).upper()
+        iv = win.get('window_interval_m')
+        if ori not in ('H', 'V') or not iv or len(iv) != 2:
+            continue
+        lo_m, hi_m = float(iv[0]), float(iv[1])
+        win_w = abs(hi_m - lo_m)
+        if win_w < 0.45:
+            continue
+        mid_m = 0.5 * (lo_m + hi_m)
+        w_line = float(win.get('wall_line_m', 0.0))
+        sill_h = float(win.get('sill_height_m', 0.90))
+        head_h = float(win.get('head_height_m', 2.40))
+        half_t = 0.5 * wall_t
+
+        # Local curtain frame: X along window, +Y pointing INTO room, Z upward from hem
+        if ori == 'H':
+            inward_y = 1.0 if side == 'S' else -1.0
+            px, py = mid_m, w_line + inward_y * (half_t + 0.008)
+            yaw = 0.0 if inward_y > 0 else math.pi
+            check_lo_x, check_hi_x = lo_m - 0.16, hi_m + 0.16
+            check_lo_y = min(py, py + inward_y * 0.16)
+            check_hi_y = max(py, py + inward_y * 0.16)
+        else:
+            inward_x = 1.0 if side == 'W' else -1.0
+            px, py = w_line + inward_x * (half_t + 0.008), mid_m
+            # Local +Y rotated by yaw=-pi/2 -> +X; rotated by yaw=+pi/2 -> -X
+            yaw = -0.5 * math.pi if inward_x > 0 else 0.5 * math.pi
+            check_lo_x = min(px, px + inward_x * 0.16)
+            check_hi_x = max(px, px + inward_x * 0.16)
+            check_lo_y, check_hi_y = lo_m - 0.16, hi_m + 0.16
+
+        # Floor-length if clear below sill; stop safely above any furniture sitting under the window
+        z_bot = 0.04
+        for fx0, fy0, fz0, fx1, fy1, fz1 in furn_boxes:
+            if fx1 > check_lo_x and fx0 < check_hi_x and fy1 > check_lo_y and fy0 < check_hi_y and fz1 > 0.08:
+                if fz1 < head_h - 0.35:
+                    z_bot = max(z_bot, min(sill_h + 0.02, fz1 + 0.03))
+        z_top = min(wall_h - 0.08, head_h + 0.12)
+        curt_h = max(0.60, z_top - z_bot)
+
+        asset = build_procedural_curtain_pair(
+            window_width_m=win_w,
+            curtain_height_m=curt_h,
+            seed=int(seed) * 19 + widx,
+            rod_overhang_m=0.14,
+            panel_coverage=0.25,
+            include_sheer=True,
+        )
+        wid = ''.join(ch if ch.isalnum() or ch == '_' else '_' for ch in str(win.get('window_id', f'win_{widx}')))
+        author_procedural_asset_in_stage(
+            stage,
+            f'/World/Curtains/{wid}',
+            asset,
+            pos_xyz=(px, py, z_bot),
+            yaw_rad=yaw,
+            mdl_dir=mdl_dir,
+            tex_dir=tex_dir,
+            looks_prefix='/World/Looks/Curtains',
+            opt_pbr=opt_pbr,
+            add_physics=False,
+        )
+        added += 1
+    return added
+
+
 def _apply_camera_exposure(cam_prim, *, iso: float, fstop: float, shutter: float) -> None:
     from pxr import Sdf
 
@@ -947,6 +1215,9 @@ def build_wholehome_stage(
     clutter_max_per_surface: int = 5,
     practical_lamps: bool | None = None,
     dof_fstop: float | None = None,
+    auto_curtains: bool | None = None,
+    door_open_deg: float | None = None,
+    door_frames: bool | None = None,
 ):
     """Build a USD stage for a whole RoboHome scene with OmniPBR/OmniGlass/custom MDL materials and physical lighting."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdRender, UsdShade, Vt
@@ -967,6 +1238,9 @@ def build_wholehome_stage(
     bright_preset = preset == 'opt_pbr_bright'
     cinematic_preset = preset == 'opt_pbr_cinematic'
     use_practical_lamps = cinematic_preset if practical_lamps is None else bool(practical_lamps)
+    use_curtains = cinematic_preset if auto_curtains is None else bool(auto_curtains)
+    use_door_frames = cinematic_preset if door_frames is None else bool(door_frames)
+    eff_door_open_deg = (35.0 if cinematic_preset else None) if door_open_deg is None else float(door_open_deg)
     hidden = set(hidden_entities or ())
     rand = sample_appearance_randomization(randomize_seed, split=randomize_split)
 
@@ -983,6 +1257,10 @@ def build_wholehome_stage(
         E.get('parts', []),
         auto_build_cache=auto_build_bin_cache,
         cache_dir=bin_cache_dir,
+    )
+    door_repose_map = (
+        _compute_door_repose_map(export_dir, E, manifest, bin_archive, eff_door_open_deg)
+        if eff_door_open_deg is not None else {}
     )
 
     out_usd.parent.mkdir(parents=True, exist_ok=True)
@@ -1026,6 +1304,10 @@ def build_wholehome_stage(
         V, VT, VN, F = read_part_mesh(export_dir, part, bin_archive=bin_archive)
         if len(V) == 0 or len(F) == 0:
             continue
+        p_obj = str(part.get('object') or '')
+        if p_obj in door_repose_map:
+            ax, ay, rot_rad = door_repose_map[p_obj]
+            V, VN = _rotate_xy_about(V, VN, ax, ay, rot_rad)
         is_win_glass = '06_Windows' in cols and (
             float(m.get('transmission', 0.0)) > 0.5
             or 'glass' in (part.get('object', '').lower() + ' ' + (m.get('name') or '').lower())
@@ -1226,6 +1508,22 @@ def build_wholehome_stage(
             )
             n_clutter_rendered += 1
 
+    n_door_frames = 0
+    if use_door_frames:
+        n_door_frames = _author_door_frames(
+            stage, E, manifest, mat_cache=mat_cache, tex_dir=tex_dir, png_cache=png_cache, opt_pbr=opt_pbr,
+        )
+
+    n_curtains_rendered = 0
+    if use_curtains:
+        from procedural_assets import ensure_mdl_shaders
+
+        mdl_dir_c = ensure_mdl_shaders(out_usd.parent)
+        n_curtains_rendered = _author_procedural_curtains(
+            stage, E, manifest, mdl_dir=mdl_dir_c, tex_dir=out_usd.parent / '_procedural_textures',
+            opt_pbr=opt_pbr, seed=clutter_seed,
+        )
+
     rs = stage.DefinePrim('/Render/Settings', 'RenderSettings')
     _apply_rtx_settings(
         rs, mode=mode, spp=spp, opt_pbr=opt_pbr,
@@ -1283,6 +1581,9 @@ def build_wholehome_stage(
         n_cams=len(products),
         n_rooms=len(rooms),
         n_clutter_rendered=n_clutter_rendered,
+        n_curtains_rendered=n_curtains_rendered,
+        n_door_frames=n_door_frames,
+        door_open_deg=eff_door_open_deg,
         practical_lamps=use_practical_lamps,
         house_albedo=round(float(house_albedo), 3),
         effective_iso=round(float(eff_iso), 1),
@@ -1396,8 +1697,12 @@ def main(argv=None) -> int:
     ap.add_argument('--clutter-seed', type=int, default=7)
     ap.add_argument('--clutter-max-per-surface', type=int, default=5)
     ap.add_argument('--clutter-closeups', action='store_true', help='also render macro close-up hero views of populated tabletops')
-    ap.add_argument('--practical-lamps', action='store_true', help='enable warm 2700K accent lights inside existing scene lamps')
+    ap.add_argument('--practical-lamps', action='store_true', help='enable warm 2750K accent lights inside existing scene lamps')
     ap.add_argument('--dof-fstop', type=float, default=None, help='optional camera aperture f-stop for subtle physical depth of field')
+    ap.add_argument('--auto-curtains', action='store_true', default=None, help='author procedural pleated curtains & rods on living/bedroom windows')
+    ap.add_argument('--no-auto-curtains', action='store_false', dest='auto_curtains', help='disable procedural curtains even in opt_pbr_cinematic')
+    ap.add_argument('--door-open-deg', type=float, default=None, help='repose hinged interior door leaves from 90 deg open to target ajar angle (e.g. 35)')
+    ap.add_argument('--door-frames', action='store_true', default=None, help='author wood-trim door frames on doorways lacking explicit frame geometry')
     args = ap.parse_args(argv)
 
     wb_gains = parse_wb_gains(args.wb_gains)
@@ -1486,6 +1791,9 @@ def main(argv=None) -> int:
         clutter_max_per_surface=args.clutter_max_per_surface,
         practical_lamps=(True if args.practical_lamps else None),
         dof_fstop=args.dof_fstop,
+        auto_curtains=args.auto_curtains,
+        door_open_deg=args.door_open_deg,
+        door_frames=args.door_frames,
     )
     meta['wb_gains'] = list(wb_gains)
     t_usd = time.perf_counter()
