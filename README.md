@@ -11,6 +11,11 @@ by Haifeng Zhang<sup>†</sup>, Yuchen Wang<sup>‡</sup>, Yuchen Bian<sup>‡</
 ![Hugging Face: Coming soon](https://img.shields.io/badge/Hugging_Face-Coming_soon-FFD21E?logo=huggingface&logoColor=white)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-356C82)](LICENSE)
 
+## News
+
+- ⭐ **December 2, 2026:** RoboHome reached **100 GitHub stars** the day after the code release. Thank you for the support!
+- 🚀 **December 1, 2026:** We released the [RoboHome scene generation code](#code) and its [installation and usage guide](USAGE.md).
+
 ## About
 
 RoboHome turns real residential floor plans into furnished simulation environments. It places furniture at its original size, checks which rooms a robot can reach from the entrance, and leaves enough space to open doors and drawers.
@@ -20,11 +25,6 @@ In these homes, RoboHome generates robot trajectories without human demonstratio
 ![Generated homes and furniture on the left, a furnished home in the center, and robot task sequences on the right.](project_page/media/paper/teaser.webp)
 
 *Figure 1. RoboHome generates both the homes and the trajectories shown here. The right panel shows the Unitree G1, RoboParty RP1, and wheeled dual-arm Luna interacting with household objects.*
-
-### News
-
-- ⭐ **December 2, 2026:** RoboHome reached **100 GitHub stars** the day after the code release. Thank you for the support!
-- 🚀 **December 1, 2026:** We released the [RoboHome scene generation code](#code) and its [installation and usage guide](USAGE.md).
 
 ## Code
 
