@@ -103,6 +103,12 @@ Open `$CASE/execution_summary.json` and check `exit_code`, `final_output`, and t
 
 The code is licensed under [Apache 2.0](LICENSE). External assets and datasets retain their own licenses; see the [third-party notices](THIRD_PARTY_NOTICES.md).
 
+## WeChat Group
+
+用微信扫描下方二维码，加入「RoboHome 场景&动作生成」交流群。本次邀请在 2026 年 12 月 9 日前有效。
+
+<img src="docs/community/wechat-group.png" alt="RoboHome 场景与动作生成微信群二维码" width="280">
+
 ## Citation
 
 If you find this work useful, please cite:
