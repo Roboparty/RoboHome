@@ -9,7 +9,7 @@ by Haifeng Zhang<sup>†</sup>, Yuchen Wang<sup>‡</sup>, Yuchen Bian<sup>‡</
 [![Paper on arXiv](https://img.shields.io/badge/arXiv-2611.37700-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2611.37700)
 [![GitHub repository](https://img.shields.io/badge/GitHub-RoboHome-181717?logo=github&logoColor=white)](https://github.com/Roboparty/RoboHome)
 ![Hugging Face: Coming soon](https://img.shields.io/badge/Hugging_Face-Coming_soon-FFD21E?logo=huggingface&logoColor=white)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-356C82)](LICENSE)
+[![License: RoboHome Noncommercial](https://img.shields.io/badge/License-RoboHome_Noncommercial-356C82)](LICENSE)
 
 ## News
 
@@ -107,7 +107,13 @@ Open `$CASE/execution_summary.json` and check `exit_code`, `final_output`, and t
 | Generate scenes in batches or prepare assets | [Collection tools](tools/collection/README.md) and [asset curation](tools/asset_curation/README.md) |
 | Evaluate scenes or test a code change | [Evaluation scripts](paper_eval/README.md), [regression tests](tests/), and [development checks](USAGE.md#development-checks) |
 
-The code is licensed under [Apache 2.0](LICENSE). External assets and datasets retain their own licenses; see the [third-party notices](THIRD_PARTY_NOTICES.md).
+## License
+
+You can use, modify, and share RoboHome code free of charge for noncommercial purposes, including teaching and noncommercial research. When sharing the code, include the license and notices and identify modified files. See the [RoboHome Noncommercial License 1.0](LICENSE).
+
+**Commercial use requires prior written permission from RoboParty.** This includes internal R&D, evaluation, scene or training-data generation, and model training for a commercial product or service. To request permission, describe your organization and intended use in an email to [wangqiaozhi@roboparty.com](mailto:wangqiaozhi@roboparty.com).
+
+Third-party assets and datasets keep their own terms. See the [third-party notices](THIRD_PARTY_NOTICES.md). Material previously released under Apache 2.0 remains available under that license. See the [last Apache-licensed revision](https://github.com/Roboparty/RoboHome/blob/efcdac134940671bcfcd8675af619d88aa3fbc87/LICENSE).
 
 ## WeChat Group
 

@@ -13,6 +13,10 @@
 | manifold3d | 3.5.4 | Apache-2.0 | all three sites |
 | ispc_texcomp | 1.0.1 | MIT | `src/engine/inputs/native_site` |
 
+## Project website font
+
+- Inter is distributed under the [SIL Open Font License 1.1](project_page/assets/fonts/Inter-OFL.txt).
+
 ## Software not included
 
 - **Blender 5.2.1 LTS** (GPL-2.0-or-later) — scripts that import `bpy` run inside a Blender installation configured with `RHG_BLENDER`.
@@ -28,5 +32,5 @@
 
 - `src/assets/floors/*` — floor textures from ambientCG (CC0 1.0).
 - `src/assets/window_scenery/*` — window-view backdrops derived from Poly Haven "green_point_park" (CC0 1.0), https://polyhaven.com/a/green_point_park
-- `src/engine/source/configs/floorplans/demo_floorplans.json` — hand-authored demo floor plans (this project, Apache-2.0).
-- `examples/floorplan/synthetic_apartment.*` and matching regression fixtures — original synthetic drawing and simulated observations (this project, Apache-2.0).
+- `src/engine/source/configs/floorplans/demo_floorplans.json` — hand-authored demo floor plans by RoboHome, covered by the [project license](LICENSE).
+- `examples/floorplan/synthetic_apartment.*` and matching regression fixtures — original synthetic drawing and simulated observations by RoboHome, covered by the [project license](LICENSE).

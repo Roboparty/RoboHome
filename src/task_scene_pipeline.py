@@ -164,7 +164,7 @@ def configure_stability_runtime(runtime, environment=None):
 def configure_window_scenery(runtime, residential_profile=None, environment=None):
     """Persist the bundled window scenery before native children clear RHG_*.
 
-    Residential profiles retain their own manifest policy. The open-source
+    Residential profiles retain their own manifest policy. The bundled
     default applies only to profile-free generation, with an explicit zero
     switch recorded as ``None`` in the runtime artifact.
     """
