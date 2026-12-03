@@ -126,13 +126,10 @@ Scan the QR code in WeChat to join the RoboHome Scene and Motion Generation grou
 If you find this work useful, please cite:
 
 ```bibtex
-@misc{zhang2026robohomewholehomesimulationscene,
-      title={RoboHome: Whole-Home Simulation Scene and Data Generation for Embodied Long-Horizon Loco-Manipulation},
-      author={Haifeng Zhang and Yuchen Wang and Yuchen Bian and Ningze Qi and Shengze Xu and Qizhao Geng and Haoyang Luo and Hanbing Zhang and Qimai Yan and Zhexiong Wang and Zengxiang Huang and Rui Song and Jianjie Chen and Guangxin Yang and Junhan Sun and Qiaozhi Wang},
-      year={2026},
-      eprint={2611.37700},
-      archivePrefix={arXiv},
-      primaryClass={cs.RO},
-      url={https://arxiv.org/abs/2611.37700},
+@article{zhang2026robohome,
+  title={RoboHome: Whole-Home Simulation Scene and Data Generation for Embodied Long-Horizon Loco-Manipulation},
+  author={Zhang, Haifeng and Wang, Yuchen and Bian, Yuchen and Qi, Ningze and Xu, Shengze and Geng, Qizhao and Luo, Haoyang and Zhang, Hanbing and Yan, Qimai and Wang, Zhexiong and others},
+  journal={arXiv preprint arXiv:2611.37700},
+  year={2026}
 }
 ```
