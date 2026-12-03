@@ -113,7 +113,7 @@ You can use, modify, and share RoboHome code free of charge for noncommercial pu
 
 **Commercial use requires prior written permission from RoboParty.** This includes internal R&D, evaluation, scene or training-data generation, and model training for a commercial product or service. To request permission, describe your organization and intended use in an email to [wangqiaozhi@roboparty.com](mailto:wangqiaozhi@roboparty.com).
 
-Third-party assets and datasets keep their own terms. See the [third-party notices](THIRD_PARTY_NOTICES.md). Material previously released under Apache 2.0 remains available under that license. See the [last Apache-licensed revision](https://github.com/Roboparty/RoboHome/blob/efcdac134940671bcfcd8675af619d88aa3fbc87/LICENSE).
+Third-party assets and datasets keep their own terms. See the [third-party notices](THIRD_PARTY_NOTICES.md).
 
 ## WeChat Group
 
