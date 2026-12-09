@@ -117,7 +117,7 @@ Third-party assets and datasets keep their own terms. See the [third-party notic
 
 ## WeChat Group
 
-<img src="docs/community/wechat-group.png" alt="Scan to join the WeChat group" width="280">
+<img src="docs/community/wechat-qr-1d9193c098.png" alt="Scan to join the WeChat group" width="280">
 
 ## Citation
 
