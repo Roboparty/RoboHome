@@ -117,7 +117,7 @@ Third-party assets and datasets keep their own terms. See the [third-party notic
 
 ## WeChat Group
 
-Scan the QR code in WeChat to join the RoboHome Scene and Motion Generation group. Please use this invitation before December 9, 2026.
+Scan the QR code in WeChat to join the RoboHome Scene and Motion Generation group. Please use this invitation before December 16, 2026.
 
 <img src="docs/community/wechat-group.png" alt="QR code for the RoboHome Scene and Motion Generation WeChat group" width="280">
 
