@@ -117,9 +117,9 @@ Third-party assets and datasets keep their own terms. See the [third-party notic
 
 ## WeChat Group
 
-The RoboHome WeChat group has exceeded 200 members and can no longer be joined directly via a group QR code. If you would like to join the WeChat group, please scan the QR code below to add this WeChat contact.
+Scan the QR code in WeChat to join the RoboHome group for scene and motion generation.
 
-<img src="docs/community/wechat-qr-46ec961c54.png" alt="Scan to add this WeChat contact to join the RoboHome WeChat group" width="280">
+<img src="docs/community/wechat-group-qr-4a2db04937.png" alt="QR code for the RoboHome WeChat group" width="280">
 
 ## Citation
 
